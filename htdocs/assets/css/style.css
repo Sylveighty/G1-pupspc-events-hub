@@ -1145,3 +1145,69 @@ label,
 @media (min-width: 768px) {
     .detail-list { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------- Admin CRUD pages ---------- */
+
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-5);
+}
+.page-actions p { margin: 0; }
+
+.admin-form-card { max-width: 820px; }
+.form.form-wide { max-width: none; }
+.form-section {
+    margin: 0 0 var(--sp-5);
+    padding: 0;
+    border: 0;
+}
+.form-section legend {
+    /* Floated so the section border sits above the legend instead of through it. */
+    float: left;
+    width: 100%;
+    margin-bottom: var(--sp-3);
+    padding: 0;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+}
+.form-section legend + * { clear: both; }
+.form-section + .form-section { padding-top: var(--sp-5); border-top: 1px solid var(--c-border); }
+
+.current-image {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-3);
+}
+.current-banner {
+    width: 240px;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius);
+    border: 1px solid var(--c-border);
+}
+.current-logo {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: var(--radius);
+    border: 1px solid var(--c-border);
+}
+
+.org-cell { display: flex; align-items: center; gap: var(--sp-3); }
+.brand-mark.brand-mark-sm { width: 32px; height: 32px; font-size: var(--fs-sm); }
+
+.table.table-compact { min-width: 0; }
+.table .actions .inline-form { margin-left: var(--sp-1); }
+.pagination { margin-top: var(--sp-5); }
+
+/* List and add form side by side on wide screens */
+@media (min-width: 1100px) {
+    .admin-content .grid-2.admin-split { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+}

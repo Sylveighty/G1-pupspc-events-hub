@@ -34,6 +34,8 @@ require APP_ROOT . '/includes/db.php';
 require APP_ROOT . '/includes/helpers.php';
 require APP_ROOT . '/includes/csrf.php';
 require APP_ROOT . '/includes/auth.php';
+require APP_ROOT . '/includes/upload.php';
+require APP_ROOT . '/includes/validation.php';
 
 // Session with hardened cookie settings.
 ini_set('session.use_strict_mode', '1');

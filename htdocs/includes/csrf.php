@@ -22,6 +22,13 @@ function csrf_field(): string
  */
 function verify_csrf(): void
 {
+    // PHP drops the whole body when it is larger than post_max_size, so a huge
+    // upload would otherwise look like a missing token.
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $_POST === [] && $_FILES === []
+        && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        abort(400, 'The form was too large to process, usually because the uploaded file is too big. Go back and choose a smaller file.');
+    }
+
     $sent = $_POST['csrf_token'] ?? '';
     $valid = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
         && is_string($sent)
