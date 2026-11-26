@@ -11,8 +11,7 @@
 $pageTitle = $pageTitle ?? 'Admin';
 $adminNav = $adminNav ?? '';
 $siteOrg = default_org();
-// $adminPreviewRole is only used by the Stage 2 layout preview while nobody is logged in.
-$sidebarRole = $_SESSION['user_role'] ?? ($adminPreviewRole ?? '');
+$sidebarRole = $_SESSION['user_role'] ?? '';
 $adminName = $_SESSION['user_name'] ?? '';
 
 $adminLinks = [

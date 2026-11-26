@@ -1097,3 +1097,51 @@ label,
 @media (max-width: 1399.98px) {
     .admin-content .grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Account and login pages ---------- */
+
+.auth-section { padding: var(--sp-7) 0; }
+.auth-card { max-width: 480px; margin: 0 auto; }
+.auth-card.auth-card-wide { max-width: 720px; }
+.auth-card .card-body { padding: var(--sp-6) var(--sp-5); }
+.auth-card h1 { margin: 0 0 var(--sp-1); font-size: var(--fs-2xl); }
+.auth-card .form { max-width: none; }
+.auth-card .form-actions .btn-block { flex: 1 1 100%; }
+.auth-switch { margin: var(--sp-5) 0 0; text-align: center; color: var(--c-muted); }
+@media (max-width: 399.98px) {
+    .auth-card .card-body { padding: var(--sp-5) var(--sp-4); }
+}
+
+/* Admin login: centered card without the sidebar */
+.admin-auth {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: var(--sp-5) var(--sp-4);
+}
+.admin-auth .auth-card { width: 100%; }
+.admin-auth .flash-area { max-width: 480px; padding: 0 0 var(--sp-3); }
+.admin-auth-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-5);
+    font-weight: 700;
+    color: var(--c-text);
+    text-decoration: none;
+}
+.admin-auth-brand small { display: block; font-weight: 500; color: var(--c-muted); }
+
+/* Read-only account details */
+.detail-list {
+    display: grid;
+    gap: var(--sp-3);
+    margin: 0 0 var(--sp-5);
+}
+.detail-list div { display: grid; gap: 2px; }
+.detail-list dt { font-size: var(--fs-sm); font-weight: 600; color: var(--c-muted); }
+.detail-list dd { margin: 0; }
+@media (min-width: 768px) {
+    .detail-list { grid-template-columns: repeat(2, 1fr); }
+}

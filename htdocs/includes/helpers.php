@@ -140,3 +140,41 @@ function old(string $key, string $default = ''): string
     }
     return $default;
 }
+
+/* ---------- Form error display ---------- */
+
+/** CSS class list for an input, adding is-invalid when $field has an error. */
+function input_class(array $errors, string $field, string $base = 'input'): string
+{
+    return isset($errors[$field]) ? $base . ' is-invalid' : $base;
+}
+
+/** aria attributes linking an invalid input to its error message. */
+function error_attrs(array $errors, string $field): string
+{
+    return isset($errors[$field])
+        ? ' aria-invalid="true" aria-describedby="' . e($field) . '-error"'
+        : '';
+}
+
+/** The field-level error message for $field, or an empty string. */
+function field_error(array $errors, string $field): string
+{
+    return isset($errors[$field])
+        ? '<p class="field-error" id="' . e($field) . '-error">' . e($errors[$field]) . '</p>'
+        : '';
+}
+
+/** A trimmed string from $_POST; arrays and missing keys become ''. */
+function post_string(string $key): string
+{
+    $value = $_POST[$key] ?? '';
+    return is_string($value) ? trim($value) : '';
+}
+
+/** A raw (untrimmed) string from $_POST, for passwords. */
+function post_raw(string $key): string
+{
+    $value = $_POST[$key] ?? '';
+    return is_string($value) ? $value : '';
+}

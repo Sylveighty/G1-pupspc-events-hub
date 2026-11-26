@@ -1,12 +1,9 @@
 <?php
 require __DIR__ . '/../includes/bootstrap.php';
 
-// Stage 2 layout preview with sample data. There are no admin guards until Stage 3,
-// so this page only opens in development. Stage 3 replaces this check with require_admin().
-if (APP_ENV !== 'development') {
-    abort(404);
-}
-$adminPreviewRole = 'super_admin';
+require_admin();
+
+// Sample data until the real dashboard is built in Stage 9.
 
 $pageTitle = 'Dashboard';
 $adminNav = 'dashboard';

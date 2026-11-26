@@ -33,6 +33,7 @@ date_default_timezone_set(APP_TIMEZONE);
 require APP_ROOT . '/includes/db.php';
 require APP_ROOT . '/includes/helpers.php';
 require APP_ROOT . '/includes/csrf.php';
+require APP_ROOT . '/includes/auth.php';
 
 // Session with hardened cookie settings.
 ini_set('session.use_strict_mode', '1');
@@ -59,6 +60,9 @@ if (isset($_SESSION['_last_activity']) && $now - (int) $_SESSION['_last_activity
 }
 $_SESSION['_last_activity'] = $now;
 unset($now);
+
+// Reload the logged-in user so deactivation or role changes apply right away.
+sync_session_user();
 
 // Move any input saved by remember_input() out of the session so it lasts one request only.
 old_input();
