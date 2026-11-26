@@ -4,18 +4,7 @@ require __DIR__ . '/includes/bootstrap.php';
 $pageTitle = '';
 $activeNav = 'home';
 
-// Stage 2: static sample cards. Stage 5 replaces this with the published events query.
-$day = static fn (int $offset, string $time): int => strtotime(date('Y-m-d', strtotime("+{$offset} days")) . ' ' . $time);
-$upcomingEvents = [
-    ['id' => 3, 'title' => 'UI/UX Design Fundamentals', 'category' => 'Workshop', 'venue' => 'Computer Laboratory 1',
-     'start' => $day(3, '13:00'), 'capacity' => 30, 'taken' => 2, 'closed' => true],
-    ['id' => 1, 'title' => 'Intro to Web Development with PHP and MySQL', 'category' => 'Workshop', 'venue' => 'Computer Laboratory 1',
-     'start' => $day(10, '13:00'), 'capacity' => 35, 'taken' => 2, 'closed' => false],
-    ['id' => 2, 'title' => 'Cybersecurity Awareness Seminar', 'category' => 'Seminar', 'venue' => 'Audio-Visual Room',
-     'start' => $day(14, '09:00'), 'capacity' => 5, 'taken' => 4, 'closed' => false],
-    ['id' => 4, 'title' => 'Code for the Community Hackathon', 'category' => 'Competition', 'venue' => 'Multi-Purpose Hall',
-     'start' => $day(21, '08:00'), 'capacity' => 60, 'taken' => 3, 'closed' => false],
-];
+$upcomingEvents = find_public_events(['when' => 'upcoming'], 8);
 
 require __DIR__ . '/includes/header.php';
 $orgAcronym = $siteOrg['acronym'] ?? APP_NAME;
@@ -54,12 +43,13 @@ $showOrgBadge = active_org_count() > 1;
                 <ul class="next-list">
                     <?php foreach (array_slice($upcomingEvents, 0, 3) as $ev): ?>
                         <li>
+                            <?php $start = strtotime($ev['start_at']); ?>
                             <span class="date-chip">
-                                <span><small><?= e(date('M', $ev['start'])) ?></small><b><?= e(date('j', $ev['start'])) ?></b></span>
+                                <span><small><?= e(date('M', $start)) ?></small><b><?= e(date('j', $start)) ?></b></span>
                             </span>
                             <span>
                                 <a href="<?= e(url('event.php?id=' . $ev['id'])) ?>"><?= e($ev['title']) ?></a><br>
-                                <span class="small muted"><?= e(date('D, g:i A', $ev['start'])) ?> &middot; <?= e($ev['venue']) ?></span>
+                                <span class="small muted"><?= e(date('D, g:i A', $start)) ?> &middot; <?= e($ev['venue']) ?></span>
                             </span>
                         </li>
                     <?php endforeach; ?>
@@ -83,36 +73,8 @@ $showOrgBadge = active_org_count() > 1;
 
         <?php if ($upcomingEvents): ?>
             <div class="grid grid-4">
-                <?php foreach ($upcomingEvents as $ev):
-                    $slotsLeft = $ev['capacity'] - $ev['taken']; ?>
-                    <article class="card event-card">
-                        <div class="event-card-media">
-                            <div class="banner-fallback"><span><?= e($ev['category']) ?></span></div>
-                            <?php if ($showOrgBadge): ?>
-                                <span class="badge badge-solid"><?= e($orgAcronym) ?></span>
-                            <?php endif; ?>
-                        </div>
-                        <div class="event-card-body">
-                            <h3 class="event-card-title">
-                                <a href="<?= e(url('event.php?id=' . $ev['id'])) ?>"><?= e($ev['title']) ?></a>
-                            </h3>
-                            <ul class="meta-list">
-                                <li><strong><?= e(date('D, M j, Y', $ev['start'])) ?></strong> at <?= e(date('g:i A', $ev['start'])) ?></li>
-                                <li><?= e($ev['venue']) ?></li>
-                                <li><?= e($ev['category']) ?></li>
-                            </ul>
-                            <div class="event-card-foot">
-                                <?php if ($slotsLeft <= 0): ?>
-                                    <span class="badge badge-full">FULL</span>
-                                <?php else: ?>
-                                    <span class="slots<?= $slotsLeft <= 5 ? ' slots-low' : '' ?>"><?= e($slotsLeft) ?> of <?= e($ev['capacity']) ?> slots left</span>
-                                <?php endif; ?>
-                                <?php if ($ev['closed']): ?>
-                                    <span class="badge badge-closed">Registration closed</span>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </article>
+                <?php foreach ($upcomingEvents as $ev): ?>
+                    <?php require APP_ROOT . '/includes/event_card.php'; ?>
                 <?php endforeach; ?>
             </div>
         <?php else: ?>

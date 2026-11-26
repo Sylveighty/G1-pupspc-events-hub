@@ -5,6 +5,12 @@ if (is_logged_in()) {
     redirect(is_admin() ? 'admin/index.php' : 'index.php');
 }
 
+// "Log in to register" links pass ?next=event.php?id=5 so the user comes back afterwards.
+$next = query_string('next');
+if ($next !== '' && $next[0] !== '/' && is_safe_internal_path('/' . $next) && !str_starts_with($next, 'admin/')) {
+    $_SESSION['_intended_url'] = $next;
+}
+
 $errors = [];
 $formError = '';
 

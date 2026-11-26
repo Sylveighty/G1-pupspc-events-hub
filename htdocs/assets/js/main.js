@@ -19,7 +19,7 @@
             }
         });
         // Close the menu if the window grows past the mobile breakpoint.
-        window.matchMedia('(min-width: 768px)').addEventListener('change', function (mq) {
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', function (mq) {
             if (mq.matches) { setNav(false); }
         });
     }
