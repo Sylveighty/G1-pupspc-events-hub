@@ -1,0 +1,18 @@
+# No directory listings anywhere on the site.
+Options -Indexes
+
+# Hide dotfiles such as .htaccess and .gitkeep.
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Friendly error pages. These paths assume htdocs/ is the web root (BASE_URL '').
+# If the site lives in a subfolder, prefix them, e.g. /explicit/404.php.
+ErrorDocument 403 /403.php
+ErrorDocument 404 /404.php
