@@ -1,0 +1,64 @@
+<?php
+/**
+ * Included at the top of every page:
+ *   require __DIR__ . '/includes/bootstrap.php';         (pages in htdocs/)
+ *   require __DIR__ . '/../includes/bootstrap.php';      (pages one folder down)
+ */
+
+declare(strict_types=1);
+
+define('APP_ROOT', dirname(__DIR__));
+
+$configFile = APP_ROOT . '/config/config.php';
+if (!is_file($configFile)) {
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo "Missing config/config.php. Copy config/config.example.php to config/config.php and fill in your database details.\n";
+    exit;
+}
+require $configFile;
+
+// Defaults for settings added after config.php may have been created.
+if (!defined('APP_TAGLINE')) {
+    define('APP_TAGLINE', 'Seminars, workshops and competitions for students, all in one place.');
+}
+
+// Errors: visible while developing, logged only in production.
+error_reporting(E_ALL);
+ini_set('log_errors', '1');
+ini_set('display_errors', APP_ENV === 'development' ? '1' : '0');
+
+date_default_timezone_set(APP_TIMEZONE);
+
+require APP_ROOT . '/includes/db.php';
+require APP_ROOT . '/includes/helpers.php';
+require APP_ROOT . '/includes/csrf.php';
+
+// Session with hardened cookie settings.
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+session_name('EEHSESSID');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path'     => BASE_URL === '' ? '/' : BASE_URL . '/',
+    'secure'   => is_https(),
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+session_start();
+
+// Idle timeout: wipe the session after SESSION_IDLE_TIMEOUT seconds of inactivity.
+$now = time();
+if (isset($_SESSION['_last_activity']) && $now - (int) $_SESSION['_last_activity'] > SESSION_IDLE_TIMEOUT) {
+    $hadUser = isset($_SESSION['user_id']);
+    $_SESSION = [];
+    session_regenerate_id(true);
+    if ($hadUser) {
+        flash('info', 'Your session expired after a period of inactivity. Please log in again.');
+    }
+}
+$_SESSION['_last_activity'] = $now;
+unset($now);
+
+// Move any input saved by remember_input() out of the session so it lasts one request only.
+old_input();

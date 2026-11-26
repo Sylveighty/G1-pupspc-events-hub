@@ -1,0 +1,142 @@
+<?php
+declare(strict_types=1);
+
+/** Escape a value for HTML output, including inside attributes. */
+function e(mixed $value): string
+{
+    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** Build a site URL from a path relative to htdocs/, e.g. url('events.php?page=2'). */
+function url(string $path = ''): string
+{
+    return BASE_URL . '/' . ltrim($path, '/');
+}
+
+/** Redirect to a path inside the site and stop. Only internal paths are accepted. */
+function redirect(string $path): void
+{
+    header('Location: ' . url($path), true, 303);
+    exit;
+}
+
+/**
+ * Stop and show the friendly error page, e.g. abort(403) or abort(404, 'That event does not exist.').
+ */
+function abort(int $code, string $message = ''): void
+{
+    if (!in_array($code, [400, 403, 404, 500], true)) {
+        $code = 500;
+    }
+    http_response_code($code);
+    $errorCode = $code;
+    $errorMessage = $message;
+    require APP_ROOT . '/includes/error_page.php';
+    exit;
+}
+
+/**
+ * The site's home organization: the first active org by ID (EXPLICIT in the seed).
+ * Returns null when no organization is active.
+ */
+function default_org(): ?array
+{
+    static $org = false;
+    if ($org === false) {
+        $row = db()->query(
+            'SELECT id, acronym, full_name, slug, course_college, description, logo_path
+             FROM organizations WHERE is_active = 1 ORDER BY id LIMIT 1'
+        )->fetch();
+        $org = $row ?: null;
+    }
+    return $org;
+}
+
+/** Number of active organizations. Multi-org UI (org badges, org filter, Organizations link) needs 2+. */
+function active_org_count(): int
+{
+    static $count = null;
+    if ($count === null) {
+        $count = (int) db()->query('SELECT COUNT(*) FROM organizations WHERE is_active = 1')->fetchColumn();
+    }
+    return $count;
+}
+
+/** aria-current attribute for the nav item matching the current page. */
+function nav_current(string $item, string $active): string
+{
+    return $item === $active ? ' aria-current="page"' : '';
+}
+
+function is_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    // Hosts behind a proxy or load balancer report the original scheme here.
+    return strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+
+/**
+ * Queue a message for the next page shown (Post/Redirect/Get).
+ * $type is 'success', 'error' or 'info'.
+ */
+function flash(string $type, string $message): void
+{
+    if (!in_array($type, ['success', 'error', 'info'], true)) {
+        $type = 'info';
+    }
+    $_SESSION['_flash'][] = ['type' => $type, 'message' => $message];
+}
+
+/** Return all queued flash messages and clear them. Escape each message with e() when printing. */
+function flashes(): array
+{
+    $messages = $_SESSION['_flash'] ?? [];
+    unset($_SESSION['_flash']);
+    return $messages;
+}
+
+/**
+ * Save submitted form values before redirecting back to a form with errors.
+ * Password fields and the CSRF token are never saved.
+ */
+function remember_input(array $input): void
+{
+    foreach (array_keys($input) as $key) {
+        if ($key === 'csrf_token' || stripos((string) $key, 'password') !== false) {
+            unset($input[$key]);
+        }
+    }
+    $_SESSION['_old_input'] = $input;
+}
+
+/** Input saved by remember_input() on the previous request. Read once per request by bootstrap. */
+function old_input(): array
+{
+    static $saved = null;
+    if ($saved === null) {
+        $saved = $_SESSION['_old_input'] ?? [];
+        unset($_SESSION['_old_input']);
+    }
+    return $saved;
+}
+
+/**
+ * Previously entered value for a form field: the current POST if the form was
+ * re-rendered, otherwise the input saved before a redirect. Escape with e().
+ */
+function old(string $key, string $default = ''): string
+{
+    if (stripos($key, 'password') !== false) {
+        return '';
+    }
+    if (isset($_POST[$key]) && is_scalar($_POST[$key])) {
+        return (string) $_POST[$key];
+    }
+    $saved = old_input();
+    if (isset($saved[$key]) && is_scalar($saved[$key])) {
+        return (string) $saved[$key];
+    }
+    return $default;
+}
