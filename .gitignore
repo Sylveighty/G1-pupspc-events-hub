@@ -1,0 +1,25 @@
+# Real config with database credentials (commit config.example.php only)
+htdocs/config/config.php
+
+# User uploads (keep the folders, ignore the files)
+htdocs/uploads/banners/*
+htdocs/uploads/logos/*
+!htdocs/uploads/banners/.gitkeep
+!htdocs/uploads/logos/.gitkeep
+!htdocs/uploads/.htaccess
+
+# Logs and local database dumps
+*.log
+logs/
+database/*.local.sql
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Claude Code local settings
+.claude/settings.local.json
