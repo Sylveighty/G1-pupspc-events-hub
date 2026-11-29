@@ -137,3 +137,138 @@ function registration_block_reason(array $event): ?string
     }
     return null;
 }
+
+/* ---------- Registration (Section 4.4) ---------- */
+
+const TICKET_CODE_LENGTH = 12;
+// No 0/O or 1/I, so codes typed in by hand at check-in are not misread.
+const TICKET_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** A random ticket code that is not used by any registration yet. */
+function new_ticket_code(): string
+{
+    $exists = db()->prepare('SELECT 1 FROM registrations WHERE ticket_code = ?');
+    $last = strlen(TICKET_CODE_ALPHABET) - 1;
+    do {
+        $code = '';
+        for ($i = 0; $i < TICKET_CODE_LENGTH; $i++) {
+            $code .= TICKET_CODE_ALPHABET[random_int(0, $last)];
+        }
+        $exists->execute([$code]);
+    } while ($exists->fetchColumn());
+    return $code;
+}
+
+/**
+ * Register $userId for $eventId, enforcing every rule in Section 4.4.
+ *
+ * The event row is locked with SELECT ... FOR UPDATE so the capacity check and
+ * the insert happen as one step: two people cannot take the last slot at once.
+ * A cancelled or rejected registration is reactivated instead of duplicated.
+ *
+ * Returns ['ok' => true, 'registration_id' => int, 'status' => 'pending'|'approved']
+ * or ['ok' => false, 'error' => message].
+ */
+function register_for_event(int $userId, int $eventId): array
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT ev.id, ev.title, ev.status, ev.start_at, ev.registration_deadline, ev.capacity,
+                    ev.requires_approval, o.is_active AS org_active
+             FROM events ev JOIN organizations o ON o.id = ev.organization_id
+             WHERE ev.id = ? FOR UPDATE'
+        );
+        $stmt->execute([$eventId]);
+        $event = $stmt->fetch();
+
+        if (!$event || $event['status'] === 'draft' || (int) $event['org_active'] !== 1) {
+            $pdo->rollBack();
+            return ['ok' => false, 'error' => 'That event does not exist or is not open for registration.'];
+        }
+
+        $stmt = $pdo->prepare('SELECT id, status FROM registrations WHERE event_id = ? AND user_id = ? FOR UPDATE');
+        $stmt->execute([$eventId, $userId]);
+        $existing = $stmt->fetch();
+        if ($existing && in_array($existing['status'], ['pending', 'approved'], true)) {
+            $pdo->rollBack();
+            return ['ok' => false, 'error' => 'You are already registered for this event.'];
+        }
+
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM registrations WHERE event_id = ? AND status IN ('pending', 'approved')");
+        $stmt->execute([$eventId]);
+        $event['taken'] = (int) $stmt->fetchColumn();
+
+        if ($reason = registration_block_reason($event)) {
+            $pdo->rollBack();
+            return ['ok' => false, 'error' => $reason];
+        }
+
+        $status = (int) $event['requires_approval'] === 1 ? 'pending' : 'approved';
+        $code = new_ticket_code();
+
+        if ($existing) {
+            $pdo->prepare(
+                'UPDATE registrations
+                 SET status = ?, ticket_code = ?, registered_at = NOW(), checked_in_at = NULL
+                 WHERE id = ?'
+            )->execute([$status, $code, (int) $existing['id']]);
+            $registrationId = (int) $existing['id'];
+        } else {
+            $pdo->prepare('INSERT INTO registrations (event_id, user_id, status, ticket_code) VALUES (?, ?, ?, ?)')
+                ->execute([$eventId, $userId, $status, $code]);
+            $registrationId = (int) $pdo->lastInsertId();
+        }
+
+        $pdo->commit();
+        return ['ok' => true, 'registration_id' => $registrationId, 'status' => $status, 'title' => $event['title']];
+    } catch (Throwable $ex) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        // A double-click can race past the checks above; the unique key on
+        // (event_id, user_id) stops the second insert.
+        if ($ex instanceof PDOException && $ex->getCode() === '23000') {
+            return ['ok' => false, 'error' => 'You are already registered for this event.'];
+        }
+        throw $ex;
+    }
+}
+
+/**
+ * The user's own registration with its event, or null. Every page that takes a
+ * registration ID from the request goes through this, so ownership is always checked.
+ */
+function find_own_registration(int $registrationId, int $userId): ?array
+{
+    $stmt = db()->prepare(
+        'SELECT r.id, r.user_id, r.status, r.ticket_code, r.registered_at, r.checked_in_at,
+                ev.id AS event_id, ev.title, ev.start_at, ev.end_at, ev.status AS event_status,
+                v.name AS venue, v.location AS venue_location,
+                o.acronym, o.full_name AS org_name, o.logo_path AS org_logo
+         FROM registrations r
+         JOIN events ev ON ev.id = r.event_id
+         JOIN venues v ON v.id = ev.venue_id
+         JOIN organizations o ON o.id = ev.organization_id
+         WHERE r.id = ? AND r.user_id = ?'
+    );
+    $stmt->execute([$registrationId, $userId]);
+    return $stmt->fetch() ?: null;
+}
+
+/** Whether the registration exists at all, for telling 403 (someone else's) from 404. */
+function registration_exists(int $registrationId): bool
+{
+    $stmt = db()->prepare('SELECT 1 FROM registrations WHERE id = ?');
+    $stmt->execute([$registrationId]);
+    return (bool) $stmt->fetchColumn();
+}
+
+/** Pending or approved, before the event starts: the only registrations a student may cancel. */
+function can_cancel_registration(array $registration): bool
+{
+    return in_array($registration['status'], ['pending', 'approved'], true)
+        && $registration['checked_in_at'] === null
+        && strtotime($registration['start_at']) > time();
+}

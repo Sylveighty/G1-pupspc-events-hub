@@ -107,4 +107,26 @@
             });
         });
     });
+
+    // QR codes: <div data-qr="TICKETCODE">. Rendered by the bundled qrcode.js when present.
+    window.addEventListener('load', function () {
+        if (typeof window.QRCode === 'undefined') { return; }
+        document.querySelectorAll('[data-qr]').forEach(function (box) {
+            new window.QRCode(box, {
+                text: box.getAttribute('data-qr'),
+                width: 200,
+                height: 200,
+                colorDark: '#1f1b1a',
+                colorLight: '#ffffff',
+                correctLevel: window.QRCode.CorrectLevel.M
+            });
+            // qrcode.js sets a title tooltip with the raw text; the box already has an aria-label.
+            box.removeAttribute('title');
+        });
+    });
+
+    // Print buttons: <button data-print>.
+    document.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-print]')) { window.print(); }
+    });
 })();
