@@ -140,3 +140,152 @@ function old(string $key, string $default = ''): string
     }
     return $default;
 }
+
+/* ---------- Form error display ---------- */
+
+/** CSS class list for an input, adding is-invalid when $field has an error. */
+function input_class(array $errors, string $field, string $base = 'input'): string
+{
+    return isset($errors[$field]) ? $base . ' is-invalid' : $base;
+}
+
+/** aria attributes linking an invalid input to its error message. */
+function error_attrs(array $errors, string $field): string
+{
+    return isset($errors[$field])
+        ? ' aria-invalid="true" aria-describedby="' . e($field) . '-error"'
+        : '';
+}
+
+/** The field-level error message for $field, or an empty string. */
+function field_error(array $errors, string $field): string
+{
+    return isset($errors[$field])
+        ? '<p class="field-error" id="' . e($field) . '-error">' . e($errors[$field]) . '</p>'
+        : '';
+}
+
+/** A trimmed string from $_POST; arrays and missing keys become ''. */
+function post_string(string $key): string
+{
+    $value = $_POST[$key] ?? '';
+    return is_string($value) ? trim($value) : '';
+}
+
+/** A raw (untrimmed) string from $_POST, for passwords. */
+function post_raw(string $key): string
+{
+    $value = $_POST[$key] ?? '';
+    return is_string($value) ? $value : '';
+}
+
+/* ---------- Request values ---------- */
+
+/** A positive integer from $_GET or $_POST, or null when missing or invalid. */
+function int_param(array $source, string $key): ?int
+{
+    $value = $source[$key] ?? null;
+    if (!is_string($value) && !is_int($value)) {
+        return null;
+    }
+    $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    return $id === false ? null : $id;
+}
+
+/** A trimmed string from $_GET (for search and filters). */
+function query_string(string $key): string
+{
+    $value = $_GET[$key] ?? '';
+    return is_string($value) ? trim($value) : '';
+}
+
+/* ---------- Pagination ---------- */
+
+/**
+ * Page numbers for a list. Returns ['page', 'pages', 'offset', 'per_page', 'total'].
+ * The page comes from $_GET['page'] and is clamped to the valid range.
+ */
+function paginate(int $total, int $perPage): array
+{
+    $pages = max(1, (int) ceil($total / $perPage));
+    $page = min($pages, int_param($_GET, 'page') ?? 1);
+    return [
+        'page'     => $page,
+        'pages'    => $pages,
+        'offset'   => ($page - 1) * $perPage,
+        'per_page' => $perPage,
+        'total'    => $total,
+    ];
+}
+
+/** URL of the current page with $changes applied to its query string. */
+function current_url_with(array $changes): string
+{
+    $query = array_merge(array_filter($_GET, 'is_string'), $changes);
+    $query = array_filter($query, static fn ($v) => $v !== '' && $v !== null);
+    $path = strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?');
+    return $path . ($query ? '?' . http_build_query($query) : '');
+}
+
+/** Pagination links for the result of paginate(). Prints nothing when there is one page. */
+function pagination_links(array $p): string
+{
+    if ($p['pages'] <= 1) {
+        return '';
+    }
+    $html = '<nav class="pagination" aria-label="Pages">';
+    $html .= $p['page'] > 1
+        ? '<a href="' . e(current_url_with(['page' => $p['page'] - 1])) . '" rel="prev">Prev</a>'
+        : '<span class="is-disabled">Prev</span>';
+    for ($i = 1; $i <= $p['pages']; $i++) {
+        // Show the first, last and nearby pages; collapse the rest.
+        if ($i !== 1 && $i !== $p['pages'] && abs($i - $p['page']) > 2) {
+            if ($i === 2 || $i === $p['pages'] - 1) {
+                $html .= '<span class="is-disabled">&hellip;</span>';
+            }
+            continue;
+        }
+        $html .= $i === $p['page']
+            ? '<span aria-current="page">' . $i . '</span>'
+            : '<a href="' . e(current_url_with(['page' => $i])) . '">' . $i . '</a>';
+    }
+    $html .= $p['page'] < $p['pages']
+        ? '<a href="' . e(current_url_with(['page' => $p['page'] + 1])) . '" rel="next">Next</a>'
+        : '<span class="is-disabled">Next</span>';
+    return $html . '</nav>';
+}
+
+/** "Showing 11 to 20 of 34" line for a paginated list. */
+function pagination_summary(array $p, string $noun): string
+{
+    if ($p['total'] === 0) {
+        return '';
+    }
+    $from = $p['offset'] + 1;
+    $to = min($p['total'], $p['offset'] + $p['per_page']);
+    return 'Showing ' . $from . ' to ' . $to . ' of ' . $p['total'] . ' ' . $noun;
+}
+
+/* ---------- Dates ---------- */
+
+/** Parse an <input type="datetime-local"> value. Returns 'Y-m-d H:i:s' or null when invalid. */
+function parse_datetime_local(string $value): ?string
+{
+    $dt = DateTime::createFromFormat('!Y-m-d\TH:i', $value);
+    if ($dt === false || $dt->format('Y-m-d\TH:i') !== $value) {
+        return null;
+    }
+    return $dt->format('Y-m-d H:i:s');
+}
+
+/** A database DATETIME as an <input type="datetime-local"> value. */
+function to_datetime_local(?string $value): string
+{
+    return $value ? date('Y-m-d\TH:i', strtotime($value)) : '';
+}
+
+/** Display format used across the site, e.g. "Mar 5, 2027, 1:00 PM". */
+function format_datetime(string $value): string
+{
+    return date('M j, Y, g:i A', strtotime($value));
+}

@@ -1,181 +1,141 @@
 <?php
 require __DIR__ . '/../includes/bootstrap.php';
 
-// Stage 2 layout preview with sample data. There are no admin guards until Stage 3,
-// so this page only opens in development. Stage 3 replaces this check with require_admin().
-if (APP_ENV !== 'development') {
-    abort(404);
+$user = require_admin();
+$isSuper = $user['role'] === 'super_admin';
+
+// Super admins see every org and may filter by one; org admins see only theirs.
+$orgFilter = $isSuper ? int_param($_GET, 'org') : null;
+[$scope, $scopeParams] = admin_event_scope();
+if ($orgFilter !== null) {
+    $scope .= ' AND ev.organization_id = ?';
+    $scopeParams[] = $orgFilter;
 }
-$adminPreviewRole = 'super_admin';
+
+$one = static function (string $sql, array $params = []): int {
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+    return (int) $stmt->fetchColumn();
+};
+
+$stats = [];
+if ($isSuper) {
+    $stats['Total users'] = $one('SELECT COUNT(*) FROM users');
+}
+$stats['Published events'] = $one("SELECT COUNT(*) FROM events ev WHERE $scope AND ev.status = 'published'", $scopeParams);
+$stats['Upcoming events'] = $one("SELECT COUNT(*) FROM events ev WHERE $scope AND ev.status = 'published' AND ev.start_at >= NOW()", $scopeParams);
+$stats['Total registrations'] = $one("SELECT COUNT(*) FROM registrations r JOIN events ev ON ev.id = r.event_id WHERE $scope", $scopeParams);
+$stats['Pending registrations'] = $one("SELECT COUNT(*) FROM registrations r JOIN events ev ON ev.id = r.event_id WHERE $scope AND r.status = 'pending'", $scopeParams);
+
+$stmt = db()->prepare(
+    "SELECT ev.id, ev.title, ev.start_at, ev.capacity, ev.status, o.acronym,
+            (SELECT COUNT(*) FROM registrations r WHERE r.event_id = ev.id AND r.status IN ('pending', 'approved')) AS taken
+     FROM events ev JOIN organizations o ON o.id = ev.organization_id
+     WHERE $scope AND ev.status IN ('published', 'draft') AND ev.start_at >= NOW()
+     ORDER BY ev.start_at LIMIT 5"
+);
+$stmt->execute($scopeParams);
+$nextEvents = $stmt->fetchAll();
+
+$stmt = db()->prepare(
+    "SELECT r.status, r.registered_at, r.checked_in_at, u.full_name, u.student_no, ev.id AS event_id, ev.title
+     FROM registrations r
+     JOIN users u ON u.id = r.user_id
+     JOIN events ev ON ev.id = r.event_id
+     WHERE $scope
+     ORDER BY r.registered_at DESC, r.id DESC LIMIT 10"
+);
+$stmt->execute($scopeParams);
+$recent = $stmt->fetchAll();
+
+$orgChoices = $isSuper ? db()->query('SELECT id, acronym FROM organizations ORDER BY acronym')->fetchAll() : [];
 
 $pageTitle = 'Dashboard';
 $adminNav = 'dashboard';
-
-$stats = [
-    ['Total users', 8, ''],
-    ['Published events', 5, ''],
-    ['Upcoming events', 4, ''],
-    ['Total registrations', 23, ''],
-    ['Pending registrations', 2, 'stat-warning'],
-];
-$nextEvents = [
-    ['UI/UX Design Fundamentals', '+3 days', 2, 30, 'published'],
-    ['Intro to Web Development with PHP and MySQL', '+10 days', 2, 35, 'published'],
-    ['Cybersecurity Awareness Seminar', '+14 days', 4, 5, 'published'],
-    ['Code for the Community Hackathon', '+21 days', 3, 60, 'published'],
-    ['Tech Career Talk: Life After BSIT', '+30 days', 0, 100, 'draft'],
-];
-$recent = [
-    ['Angela Navarro', '2025-90007-SP-0', 'Cybersecurity Awareness Seminar', 'approved', false],
-    ['Kristine Bautista', '2024-90005-SP-0', 'Code for the Community Hackathon', 'pending', false],
-    ['Miguel Torres', '2024-90006-SP-0', 'Code for the Community Hackathon', 'rejected', false],
-    ['Kristine Bautista', '2024-90005-SP-0', 'Intro to Web Development with PHP and MySQL', 'cancelled', false],
-    ['Joshua Ramirez', '2023-90004-SP-0', 'Git and GitHub Crash Course', 'approved', true],
-];
-
 require __DIR__ . '/../includes/admin_header.php';
 ?>
 
-<div class="alert alert-info">
-    <div class="alert-body">Layout preview with sample data. The real dashboard numbers are built in Stage 9.</div>
-</div>
+<?php if ($isSuper && count($orgChoices) > 1): ?>
+    <form class="filter-bar" method="get" action="<?= e(url('admin/index.php')) ?>">
+        <div class="form-group">
+            <label for="org">Organization</label>
+            <select class="select" id="org" name="org">
+                <option value="">All organizations</option>
+                <?php foreach ($orgChoices as $o): ?>
+                    <option value="<?= e($o['id']) ?>"<?= $orgFilter === (int) $o['id'] ? ' selected' : '' ?>><?= e($o['acronym']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div><button class="btn" type="submit">Show</button></div>
+    </form>
+<?php endif; ?>
 
-<div class="grid-stats mb-5">
-    <?php foreach ($stats as [$label, $value, $class]): ?>
-        <div class="stat <?= e($class) ?>">
-            <p class="stat-label"><?= e($label) ?></p>
-            <p class="stat-value"><?= e($value) ?></p>
+<dl class="stats">
+    <?php foreach ($stats as $label => $value): ?>
+        <div class="stat">
+            <dt><?= e($label) ?></dt>
+            <dd><?= e(number_format($value)) ?></dd>
         </div>
     <?php endforeach; ?>
-</div>
+</dl>
+<?php if ($stats['Pending registrations'] > 0): ?>
+    <p><a href="<?= e(url('admin/registrations.php')) ?>">Review pending registrations</a></p>
+<?php endif; ?>
 
-<div class="grid grid-2">
-    <section class="card">
-        <div class="card-header">
-            <h2>Next 5 upcoming events</h2>
-            <a class="btn btn-sm" href="<?= e(url('admin/events/index.php')) ?>">All events</a>
-        </div>
+<section>
+    <h2>Next 5 upcoming events</h2>
+    <?php if (!$nextEvents): ?>
+        <p class="muted">No upcoming events.</p>
+    <?php else: ?>
         <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th scope="col">Event</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col" class="num">Registered</th></tr>
+                    <tr><th scope="col">Event</th><th scope="col">Starts</th><th scope="col">Status</th><th scope="col" class="num">Registered / capacity</th></tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($nextEvents as [$title, $offset, $taken, $capacity, $status]): ?>
+                    <?php foreach ($nextEvents as $ev): ?>
                         <tr>
-                            <td><?= e($title) ?></td>
-                            <td class="nowrap"><?= e(date('M j, Y', strtotime($offset))) ?></td>
-                            <td><span class="badge badge-<?= e($status) ?>"><?= e(ucfirst($status)) ?></span></td>
-                            <td class="num"><?= e($taken) ?> / <?= e($capacity) ?></td>
+                            <td><a href="<?= e(url('admin/registrations.php?event_id=' . $ev['id'])) ?>"><?= e($ev['title']) ?></a> <span class="badge badge-org"><?= e($ev['acronym']) ?></span></td>
+                            <td class="nowrap"><?= e(format_datetime($ev['start_at'])) ?></td>
+                            <td><span class="badge badge-<?= e($ev['status']) ?>"><?= e(EVENT_STATUSES[$ev['status']]) ?></span></td>
+                            <td class="num"><?= e($ev['taken']) ?> / <?= e($ev['capacity']) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
-    </section>
+    <?php endif; ?>
+</section>
 
-    <section class="card">
-        <div class="card-header"><h2>Recent registrations</h2></div>
+<section>
+    <h2>Recent registrations</h2>
+    <?php if (!$recent): ?>
+        <p class="muted">No registrations yet.</p>
+    <?php else: ?>
         <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th scope="col">Attendee</th><th scope="col">Event</th><th scope="col">Status</th><th scope="col" class="actions">Actions</th></tr>
+                    <tr><th scope="col">Attendee</th><th scope="col">Event</th><th scope="col">Status</th><th scope="col">Registered</th></tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($recent as [$name, $studentNo, $event, $status, $attended]): ?>
+                    <?php foreach ($recent as $r): ?>
                         <tr>
-                            <td><?= e($name) ?><br><span class="small muted mono"><?= e($studentNo) ?></span></td>
-                            <td><?= e($event) ?></td>
+                            <td><?= e($r['full_name']) ?><br><span class="small muted"><?= e($r['student_no']) ?></span></td>
+                            <td><a href="<?= e(url('admin/registrations.php?event_id=' . $r['event_id'])) ?>"><?= e($r['title']) ?></a></td>
                             <td>
-                                <?php if ($attended): ?>
+                                <?php if ($r['checked_in_at']): ?>
                                     <span class="badge badge-attended">Attended</span>
                                 <?php else: ?>
-                                    <span class="badge badge-<?= e($status) ?>"><?= e(ucfirst($status)) ?></span>
+                                    <span class="badge badge-<?= e($r['status']) ?>"><?= e(REGISTRATION_STATUSES[$r['status']]) ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td class="actions">
-                                <button class="btn btn-sm" type="button" disabled>Approve</button>
-                                <button class="btn btn-sm btn-ghost" type="button" disabled>Reject</button>
-                            </td>
+                            <td class="nowrap"><?= e(format_datetime($r['registered_at'])) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
-    </section>
-</div>
-
-<section class="card mt-5">
-    <div class="card-header"><h2>Components</h2></div>
-    <div class="card-body stack">
-        <form class="filter-bar" method="get" action="">
-            <div class="form-group">
-                <label for="q">Search</label>
-                <input class="input" id="q" name="q" type="search" placeholder="Name or student number" value="<?= e($_GET['q'] ?? '') ?>">
-            </div>
-            <div class="form-group">
-                <label for="status">Status</label>
-                <select class="select" id="status" name="status">
-                    <option value="">All</option>
-                    <option>Pending</option>
-                    <option>Approved</option>
-                    <option>Rejected</option>
-                    <option>Cancelled</option>
-                </select>
-            </div>
-            <div class="filter-actions">
-                <button class="btn btn-primary" type="submit">Filter</button>
-            </div>
-        </form>
-
-        <div class="form-row">
-            <div class="form-group">
-                <label for="demo-title">Event title <span class="required" aria-hidden="true">*</span></label>
-                <input class="input is-invalid" id="demo-title" value="AB" aria-invalid="true" aria-describedby="demo-title-error">
-                <p class="field-error" id="demo-title-error">Title must be 3 to 150 characters.</p>
-            </div>
-            <div class="form-group">
-                <label for="demo-capacity">Capacity</label>
-                <input class="input" id="demo-capacity" type="number" min="1" value="40">
-                <p class="form-hint">Cannot exceed the venue's maximum capacity.</p>
-            </div>
-        </div>
-
-        <div class="cluster">
-            <button class="btn btn-primary" type="button">Primary</button>
-            <button class="btn" type="button">Default</button>
-            <button class="btn btn-outline" type="button">Outline</button>
-            <button class="btn btn-accent" type="button">Accent</button>
-            <button class="btn btn-danger" type="button">Delete</button>
-            <button class="btn btn-ghost" type="button">Ghost</button>
-            <button class="btn btn-primary" type="button" disabled>Disabled</button>
-            <button class="btn btn-primary is-loading" type="button" aria-busy="true">Saving</button>
-        </div>
-
-        <div class="cluster">
-            <span class="badge badge-pending">Pending</span>
-            <span class="badge badge-approved">Approved</span>
-            <span class="badge badge-rejected">Rejected</span>
-            <span class="badge badge-cancelled">Cancelled</span>
-            <span class="badge badge-attended">Attended</span>
-            <span class="badge badge-draft">Draft</span>
-            <span class="badge badge-published">Published</span>
-            <span class="badge badge-completed">Completed</span>
-            <span class="badge badge-full">FULL</span>
-            <span class="badge badge-closed">Registration closed</span>
-        </div>
-
-        <div>
-            <div class="alert alert-success"><div class="alert-body">Event saved.</div></div>
-            <div class="alert alert-error"><div class="alert-body">Capacity cannot be lower than the 12 active registrations.</div></div>
-            <div class="alert alert-warning"><div class="alert-body">This event has registrations, so it cannot be deleted. Cancel it instead.</div></div>
-        </div>
-
-        <div class="empty-state">
-            <h3>No registrations yet</h3>
-            <p>When students register for this event, they will appear here.</p>
-        </div>
-    </div>
+    <?php endif; ?>
 </section>
 
 <?php require __DIR__ . '/../includes/admin_footer.php'; ?>
