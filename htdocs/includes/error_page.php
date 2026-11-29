@@ -18,20 +18,8 @@ $pageTitle = $errorTitles[$errorCode];
 $activeNav = '';
 require APP_ROOT . '/includes/header.php';
 ?>
-<section class="error-page">
-    <div class="container">
-        <div class="card error-card">
-            <div class="card-body">
-                <span class="error-code"><?= e($errorCode) ?></span>
-                <h1><?= e($errorTitles[$errorCode]) ?></h1>
-                <p class="muted"><?= e($errorMessage !== '' ? $errorMessage : $errorDefaults[$errorCode]) ?></p>
-                <div class="hero-actions">
-                    <a class="btn btn-primary" href="<?= e(url('index.php')) ?>">Go to home page</a>
-                    <a class="btn" href="<?= e(url('events.php')) ?>">Browse events</a>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
+<h1><?= e($errorCode) ?>: <?= e($errorTitles[$errorCode]) ?></h1>
+<p><?= e($errorMessage !== '' ? $errorMessage : $errorDefaults[$errorCode]) ?></p>
+<p><a href="<?= e(url('index.php')) ?>">Go to the home page</a> or <a href="<?= e(url('events.php')) ?>">browse events</a>.</p>
 <?php
 require APP_ROOT . '/includes/footer.php';

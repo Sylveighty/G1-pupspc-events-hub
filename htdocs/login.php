@@ -34,40 +34,30 @@ $activeNav = 'login';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<section class="auth-section">
-    <div class="container">
-        <div class="card auth-card">
-            <div class="card-body">
-                <h1>Log in</h1>
-                <p class="muted">Use the email or student number you registered with.</p>
+<h1>Log in</h1>
+<p class="muted">Use the email or student number you registered with.</p>
 
-                <?php if ($formError !== ''): ?>
-                    <div class="alert alert-error" role="alert"><div class="alert-body"><?= e($formError) ?></div></div>
-                <?php endif; ?>
+<?php if ($formError !== ''): ?>
+    <div class="alert alert-error" role="alert"><?= e($formError) ?></div>
+<?php endif; ?>
 
-                <form class="form" method="post" action="<?= e(url('login.php')) ?>">
-                    <?= csrf_field() ?>
-                    <div class="form-group">
-                        <label for="identifier">Email or student number</label>
-                        <input class="<?= e(input_class($errors, 'identifier')) ?>" id="identifier" name="identifier" type="text"
-                               value="<?= e(old('identifier')) ?>" autocomplete="username" required maxlength="150" autofocus<?= error_attrs($errors, 'identifier') ?>>
-                        <?= field_error($errors, 'identifier') ?>
-                    </div>
-                    <div class="form-group">
-                        <label for="password">Password</label>
-                        <input class="<?= e(input_class($errors, 'password')) ?>" id="password" name="password" type="password"
-                               autocomplete="current-password" required<?= error_attrs($errors, 'password') ?>>
-                        <?= field_error($errors, 'password') ?>
-                    </div>
-                    <div class="form-actions">
-                        <button class="btn btn-primary btn-block" type="submit">Log in</button>
-                    </div>
-                </form>
-
-                <p class="auth-switch">No account yet? <a href="<?= e(url('register.php')) ?>">Create one</a></p>
-            </div>
-        </div>
+<form class="form" method="post" action="<?= e(url('login.php')) ?>">
+    <?= csrf_field() ?>
+    <div class="form-group">
+        <label for="identifier">Email or student number</label>
+        <input class="<?= e(input_class($errors, 'identifier')) ?>" id="identifier" name="identifier" type="text"
+               value="<?= e(old('identifier')) ?>" autocomplete="username" required maxlength="150" autofocus<?= error_attrs($errors, 'identifier') ?>>
+        <?= field_error($errors, 'identifier') ?>
     </div>
-</section>
+    <div class="form-group">
+        <label for="password">Password</label>
+        <input class="<?= e(input_class($errors, 'password')) ?>" id="password" name="password" type="password"
+               autocomplete="current-password" required<?= error_attrs($errors, 'password') ?>>
+        <?= field_error($errors, 'password') ?>
+    </div>
+    <button class="btn btn-primary" type="submit">Log in</button>
+</form>
+
+<p>No account yet? <a href="<?= e(url('register.php')) ?>">Create one</a></p>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

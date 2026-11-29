@@ -287,3 +287,73 @@ function event_from_post(?array $existing, array $orgOptions): array
 
     return [$data, $errors];
 }
+
+const USER_ROLES = ['student' => 'Student', 'org_admin' => 'Org admin', 'super_admin' => 'Super admin'];
+
+/** Active super admins other than $exceptUserId. */
+function other_active_super_admins(int $exceptUserId): int
+{
+    $stmt = db()->prepare("SELECT COUNT(*) FROM users WHERE role = 'super_admin' AND is_active = 1 AND id <> ?");
+    $stmt->execute([$exceptUserId]);
+    return (int) $stmt->fetchColumn();
+}
+
+/**
+ * Why $actor may not demote, deactivate or delete $target, or null when allowed.
+ * Protects against locking everyone out (Section 3).
+ */
+function user_lockout_problem(array $target, array $actor, string $newRole, int $newActive, bool $deleting = false): ?string
+{
+    $isSelf = (int) $target['id'] === (int) $actor['id'];
+    $wasActiveSuper = $target['role'] === 'super_admin' && (int) $target['is_active'] === 1;
+    $staysActiveSuper = !$deleting && $newRole === 'super_admin' && $newActive === 1;
+
+    if ($isSelf && $deleting) {
+        return 'You cannot delete your own account.';
+    }
+    if ($isSelf && $newRole !== $target['role']) {
+        return 'You cannot change your own role.';
+    }
+    if ($isSelf && $newActive === 0) {
+        return 'You cannot deactivate your own account.';
+    }
+    if ($wasActiveSuper && !$staysActiveSuper && other_active_super_admins((int) $target['id']) === 0) {
+        return 'This is the last active super admin. Make another account a super admin first.';
+    }
+    return null;
+}
+
+/** Read and validate the admin user form. Returns [$data, $errors]. */
+function user_from_post(array $existing, array $actor): array
+{
+    $data = [
+        'full_name'      => normalize_spaces(post_string('full_name')),
+        'student_no'     => strtoupper(post_string('student_no')),
+        'email'          => strtolower(post_string('email')),
+        'course_section' => normalize_spaces(post_string('course_section')),
+        'role'           => post_string('role'),
+        'is_active'      => isset($_POST['is_active']) ? 1 : 0,
+    ];
+    $errors = [];
+    $id = (int) $existing['id'];
+
+    if ($problem = full_name_problem($data['full_name'])) {
+        $errors['full_name'] = $problem;
+    }
+    if ($problem = student_no_problem($data['student_no'], $id)) {
+        $errors['student_no'] = $problem;
+    }
+    if ($problem = email_problem($data['email'], $id)) {
+        $errors['email'] = $problem;
+    }
+    if ($problem = course_section_problem($data['course_section'])) {
+        $errors['course_section'] = $problem;
+    }
+    if (!isset(USER_ROLES[$data['role']])) {
+        $errors['role'] = 'Choose a role.';
+    } elseif ($problem = user_lockout_problem($existing, $actor, $data['role'], $data['is_active'])) {
+        $errors[$data['role'] !== $existing['role'] ? 'role' : 'is_active'] = $problem;
+    }
+
+    return [$data, $errors];
+}

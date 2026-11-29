@@ -30,6 +30,15 @@ ini_set('display_errors', APP_ENV === 'development' ? '1' : '0');
 
 date_default_timezone_set(APP_TIMEZONE);
 
+// Unexpected errors: log the details, show the friendly 500 page (details only in development).
+set_exception_handler(static function (Throwable $ex): void {
+    error_log((string) $ex);
+    if (headers_sent()) {
+        return;
+    }
+    abort(500, APP_ENV === 'development' ? get_class($ex) . ': ' . $ex->getMessage() : '');
+});
+
 require APP_ROOT . '/includes/db.php';
 require APP_ROOT . '/includes/helpers.php';
 require APP_ROOT . '/includes/csrf.php';
@@ -37,6 +46,8 @@ require APP_ROOT . '/includes/auth.php';
 require APP_ROOT . '/includes/upload.php';
 require APP_ROOT . '/includes/validation.php';
 require APP_ROOT . '/includes/events.php';
+require APP_ROOT . '/includes/admin_tools.php';
+require APP_ROOT . '/includes/certificates.php';
 
 // Session with hardened cookie settings.
 ini_set('session.use_strict_mode', '1');

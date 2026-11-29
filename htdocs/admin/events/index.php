@@ -78,7 +78,7 @@ $adminNav = 'events';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
 
-<div class="page-actions">
+<div class="cluster">
     <p class="muted"><?= e(pagination_summary($pager, 'events')) ?></p>
     <a class="btn btn-primary" href="<?= e(url('admin/events/create.php')) ?>">Create event</a>
 </div>
@@ -117,15 +117,15 @@ require __DIR__ . '/../../includes/admin_header.php';
             <?php endforeach; ?>
         </select>
     </div>
-    <div class="filter-actions">
+    <div>
         <button class="btn btn-primary" type="submit">Filter</button>
         <?php if ($hasFilters): ?>
-            <a class="btn btn-ghost" href="<?= e(url('admin/events/index.php')) ?>">Clear</a>
+            <a class="btn" href="<?= e(url('admin/events/index.php')) ?>">Clear</a>
         <?php endif; ?>
     </div>
 </form>
 
-<section class="card">
+<section>
     <?php if (!$events): ?>
         <div class="empty-state">
             <?php if ($hasFilters): ?>

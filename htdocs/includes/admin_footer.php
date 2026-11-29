@@ -1,8 +1,6 @@
 <?php
 /** Admin layout, bottom half. */
 ?>
-        </main>
-    </div>
-</div>
+</main>
 </body>
 </html>

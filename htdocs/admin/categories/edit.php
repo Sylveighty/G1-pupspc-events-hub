@@ -29,22 +29,18 @@ $adminNav = 'categories';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
 
-<section class="card admin-form-card">
-    <div class="card-body">
-        <form class="form" method="post" action="<?= e(url('admin/categories/edit.php?id=' . $category['id'])) ?>">
-            <?= csrf_field() ?>
-            <div class="form-group">
-                <label for="name">Name <span class="required" aria-hidden="true">*</span></label>
-                <input class="<?= e(input_class($errors, 'name')) ?>" id="name" name="name" type="text"
-                       value="<?= e(old('name', $category['name'])) ?>" required minlength="2" maxlength="50"<?= error_attrs($errors, 'name') ?>>
-                <?= field_error($errors, 'name') ?>
-            </div>
-            <div class="form-actions">
-                <button class="btn btn-primary" type="submit">Save changes</button>
-                <a class="btn" href="<?= e(url('admin/categories/index.php')) ?>">Cancel</a>
-            </div>
-        </form>
+<form class="form" method="post" action="<?= e(url('admin/categories/edit.php?id=' . $category['id'])) ?>">
+    <?= csrf_field() ?>
+    <div class="form-group">
+        <label for="name">Name <span class="required" aria-hidden="true">*</span></label>
+        <input class="<?= e(input_class($errors, 'name')) ?>" id="name" name="name" type="text"
+               value="<?= e(old('name', $category['name'])) ?>" required minlength="2" maxlength="50"<?= error_attrs($errors, 'name') ?>>
+        <?= field_error($errors, 'name') ?>
     </div>
-</section>
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Save changes</button>
+        <a class="btn" href="<?= e(url('admin/categories/index.php')) ?>">Cancel</a>
+    </div>
+</form>
 
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

@@ -47,43 +47,35 @@ $activeNav = 'profile';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<section class="auth-section">
-    <div class="container">
-        <div class="card auth-card">
-            <div class="card-body">
-                <h1>Change password</h1>
-                <p class="muted">Enter your current password, then choose a new one.</p>
+<h1>Change password</h1>
+<p class="muted">Enter your current password, then choose a new one.</p>
 
-                <form class="form" method="post" action="<?= e(url('change-password.php')) ?>">
-                    <?= csrf_field() ?>
-                    <div class="form-group">
-                        <label for="current_password">Current password <span class="required" aria-hidden="true">*</span></label>
-                        <input class="<?= e(input_class($errors, 'current_password')) ?>" id="current_password" name="current_password" type="password"
-                               autocomplete="current-password" required<?= error_attrs($errors, 'current_password') ?>>
-                        <?= field_error($errors, 'current_password') ?>
-                    </div>
-                    <div class="form-group">
-                        <label for="new_password">New password <span class="required" aria-hidden="true">*</span></label>
-                        <input class="<?= e(input_class($errors, 'new_password')) ?>" id="new_password" name="new_password" type="password"
-                               autocomplete="new-password" required minlength="8" maxlength="72"
-                               aria-describedby="new_password-hint<?= isset($errors['new_password']) ? ' new_password-error' : '' ?>"<?= isset($errors['new_password']) ? ' aria-invalid="true"' : '' ?>>
-                        <p class="form-hint" id="new_password-hint">At least 8 characters, with a letter and a number.</p>
-                        <?= field_error($errors, 'new_password') ?>
-                    </div>
-                    <div class="form-group">
-                        <label for="new_password_confirm">Confirm new password <span class="required" aria-hidden="true">*</span></label>
-                        <input class="<?= e(input_class($errors, 'new_password_confirm')) ?>" id="new_password_confirm" name="new_password_confirm" type="password"
-                               autocomplete="new-password" required<?= error_attrs($errors, 'new_password_confirm') ?>>
-                        <?= field_error($errors, 'new_password_confirm') ?>
-                    </div>
-                    <div class="form-actions">
-                        <button class="btn btn-primary" type="submit">Change password</button>
-                        <a class="btn" href="<?= e(url('profile.php')) ?>">Cancel</a>
-                    </div>
-                </form>
-            </div>
-        </div>
+<form class="form" method="post" action="<?= e(url('change-password.php')) ?>">
+    <?= csrf_field() ?>
+    <div class="form-group">
+        <label for="current_password">Current password <span class="required" aria-hidden="true">*</span></label>
+        <input class="<?= e(input_class($errors, 'current_password')) ?>" id="current_password" name="current_password" type="password"
+               autocomplete="current-password" required<?= error_attrs($errors, 'current_password') ?>>
+        <?= field_error($errors, 'current_password') ?>
     </div>
-</section>
+    <div class="form-group">
+        <label for="new_password">New password <span class="required" aria-hidden="true">*</span></label>
+        <input class="<?= e(input_class($errors, 'new_password')) ?>" id="new_password" name="new_password" type="password"
+               autocomplete="new-password" required minlength="8" maxlength="72"
+               aria-describedby="new_password-hint<?= isset($errors['new_password']) ? ' new_password-error' : '' ?>"<?= isset($errors['new_password']) ? ' aria-invalid="true"' : '' ?>>
+        <p class="form-hint" id="new_password-hint">At least 8 characters, with a letter and a number.</p>
+        <?= field_error($errors, 'new_password') ?>
+    </div>
+    <div class="form-group">
+        <label for="new_password_confirm">Confirm new password <span class="required" aria-hidden="true">*</span></label>
+        <input class="<?= e(input_class($errors, 'new_password_confirm')) ?>" id="new_password_confirm" name="new_password_confirm" type="password"
+               autocomplete="new-password" required<?= error_attrs($errors, 'new_password_confirm') ?>>
+        <?= field_error($errors, 'new_password_confirm') ?>
+    </div>
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Change password</button>
+        <a class="btn" href="<?= e(url('profile.php')) ?>">Cancel</a>
+    </div>
+</form>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

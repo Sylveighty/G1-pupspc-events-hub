@@ -23,35 +23,22 @@ $isLoggedIn = isset($_SESSION['user_id']);
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header">
-    <div class="container header-inner">
-        <a class="brand" href="<?= e(url('index.php')) ?>">
-            <?php require APP_ROOT . '/includes/brand_mark.php'; ?>
-            <span>
-                <span class="brand-name"><?= e(APP_NAME) ?></span>
-                <?php if ($siteOrg): ?>
-                    <span class="brand-sub"><?= e($siteOrg['full_name']) ?></span>
-                <?php endif; ?>
-            </span>
-        </a>
-
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-            <span class="nav-toggle-bars" aria-hidden="true"></span>
-            <span>Menu</span>
-        </button>
-
-        <nav class="site-nav" id="site-nav" aria-label="Main">
-            <ul class="nav-list">
-                <li><a class="nav-link" href="<?= e(url('index.php')) ?>"<?= nav_current('home', $activeNav) ?>>Home</a></li>
-                <li><a class="nav-link" href="<?= e(url('events.php')) ?>"<?= nav_current('events', $activeNav) ?>>Events</a></li>
+    <div class="container">
+        <a class="site-name" href="<?= e(url('index.php')) ?>"><?= e(APP_NAME) ?></a>
+        <nav class="site-nav" aria-label="Main">
+            <ul>
+                <li><a href="<?= e(url('index.php')) ?>"<?= nav_current('home', $activeNav) ?>>Home</a></li>
+                <li><a href="<?= e(url('events.php')) ?>"<?= nav_current('events', $activeNav) ?>>Events</a></li>
                 <?php if (active_org_count() > 1): ?>
-                    <li><a class="nav-link" href="<?= e(url('organizations.php')) ?>"<?= nav_current('organizations', $activeNav) ?>>Organizations</a></li>
+                    <li><a href="<?= e(url('organizations.php')) ?>"<?= nav_current('organizations', $activeNav) ?>>Organizations</a></li>
                 <?php endif; ?>
-                <li><a class="nav-link" href="<?= e(url('about.php')) ?>"<?= nav_current('about', $activeNav) ?>>About</a></li>
-            </ul>
-            <ul class="nav-list nav-account">
+                <li><a href="<?= e(url('about.php')) ?>"<?= nav_current('about', $activeNav) ?>>About</a></li>
                 <?php if ($isLoggedIn): ?>
-                    <li><a class="nav-link" href="<?= e(url('my-registrations.php')) ?>"<?= nav_current('my-registrations', $activeNav) ?>>My Registrations</a></li>
-                    <li><a class="nav-link" href="<?= e(url('profile.php')) ?>"<?= nav_current('profile', $activeNav) ?>>Profile</a></li>
+                    <li><a href="<?= e(url('my-registrations.php')) ?>"<?= nav_current('my-registrations', $activeNav) ?>>My Registrations</a></li>
+                    <li><a href="<?= e(url('profile.php')) ?>"<?= nav_current('profile', $activeNav) ?>>Profile</a></li>
+                    <?php if (is_admin()): ?>
+                        <li><a href="<?= e(url('admin/index.php')) ?>">Admin panel</a></li>
+                    <?php endif; ?>
                     <li>
                         <form class="inline-form" method="post" action="<?= e(url('logout.php')) ?>">
                             <?= csrf_field() ?>
@@ -59,13 +46,13 @@ $isLoggedIn = isset($_SESSION['user_id']);
                         </form>
                     </li>
                 <?php else: ?>
-                    <li><a class="btn btn-ghost" href="<?= e(url('login.php')) ?>"<?= nav_current('login', $activeNav) ?>>Log in</a></li>
-                    <li><a class="btn btn-primary" href="<?= e(url('register.php')) ?>"<?= nav_current('register', $activeNav) ?>>Register</a></li>
+                    <li><a href="<?= e(url('login.php')) ?>"<?= nav_current('login', $activeNav) ?>>Log in</a></li>
+                    <li><a href="<?= e(url('register.php')) ?>"<?= nav_current('register', $activeNav) ?>>Register</a></li>
                 <?php endif; ?>
             </ul>
         </nav>
     </div>
 </header>
 
-<main id="main" class="site-main">
+<main id="main" class="container">
     <?php require APP_ROOT . '/includes/flash.php'; ?>

@@ -9,49 +9,27 @@ $activeNav = 'organizations';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<section class="page-head">
-    <div class="container">
-        <span class="eyebrow">Organizations</span>
-        <h1>Student organizations</h1>
-        <p>The organizations that host events on <?= e(APP_NAME) ?>. Open one to see its upcoming and past events.</p>
-    </div>
-</section>
+<h1>Organizations</h1>
+<p>The student organizations that host events on <?= e(APP_NAME) ?>.</p>
 
-<section class="section-tight">
-    <div class="container">
-        <?php if ($orgs): ?>
-            <div class="grid grid-3">
-                <?php foreach ($orgs as $o): ?>
-                    <article class="card org-card">
-                        <div class="card-body">
-                            <span class="brand-mark org-card-mark" aria-hidden="true">
-                                <?php if ($o['logo_path']): ?>
-                                    <img src="<?= e(url($o['logo_path'])) ?>" alt="">
-                                <?php else: ?>
-                                    <?= e(mb_substr($o['acronym'], 0, 1)) ?>
-                                <?php endif; ?>
-                            </span>
-                            <div>
-                                <h2 class="org-card-title">
-                                    <a href="<?= e(url('org.php?slug=' . $o['slug'])) ?>"><?= e($o['acronym']) ?></a>
-                                </h2>
-                                <p class="org-card-name"><?= e($o['full_name']) ?></p>
-                                <p class="muted small">
-                                    <?= e($o['course_college'] ?? '') ?><?= $o['course_college'] ? ' &middot; ' : '' ?>
-                                    <?= e($o['upcoming_count']) ?> upcoming event<?= (int) $o['upcoming_count'] === 1 ? '' : 's' ?>
-                                </p>
-                            </div>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        <?php else: ?>
-            <div class="empty-state">
-                <h3>No organizations yet</h3>
-                <p>Organizations appear here once a site administrator adds them.</p>
-            </div>
-        <?php endif; ?>
-    </div>
-</section>
+<?php if ($orgs): ?>
+    <ul class="event-list">
+        <?php foreach ($orgs as $o): ?>
+            <li class="event-card">
+                <?php if ($o['logo_path']): ?>
+                    <img class="org-logo" src="<?= e(url($o['logo_path'])) ?>" alt="">
+                <?php endif; ?>
+                <h2><a href="<?= e(url('org.php?slug=' . $o['slug'])) ?>"><?= e($o['acronym']) ?></a></h2>
+                <p><?= e($o['full_name']) ?></p>
+                <p class="small muted">
+                    <?= $o['course_college'] ? e($o['course_college']) . ' &middot; ' : '' ?>
+                    <?= e($o['upcoming_count']) ?> upcoming event<?= (int) $o['upcoming_count'] === 1 ? '' : 's' ?>
+                </p>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+<?php else: ?>
+    <div class="empty-state"><p>No organizations yet.</p></div>
+<?php endif; ?>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

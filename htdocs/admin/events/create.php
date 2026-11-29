@@ -36,22 +36,18 @@ $adminNav = 'events';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
 
-<section class="card admin-form-card">
-    <div class="card-body">
-        <?php if (!$orgOptions): ?>
-            <div class="empty-state">
-                <h3>No organization assigned</h3>
-                <p>Your account is not assigned to any active organization yet, so you cannot create events. Ask a super admin to assign you.</p>
-            </div>
-        <?php elseif (!$categories || !$venues): ?>
-            <div class="empty-state">
-                <h3>Categories and venues needed</h3>
-                <p>Add at least one category and one venue before creating events.</p>
-            </div>
-        <?php else: ?>
-            <?php require APP_ROOT . '/includes/admin/event_fields.php'; ?>
-        <?php endif; ?>
+<?php if (!$orgOptions): ?>
+    <div class="empty-state">
+        <h3>No organization assigned</h3>
+        <p>Your account is not assigned to any active organization yet, so you cannot create events. Ask a super admin to assign you.</p>
     </div>
-</section>
+<?php elseif (!$categories || !$venues): ?>
+    <div class="empty-state">
+        <h3>Categories and venues needed</h3>
+        <p>Add at least one category and one venue before creating events.</p>
+    </div>
+<?php else: ?>
+    <?php require APP_ROOT . '/includes/admin/event_fields.php'; ?>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

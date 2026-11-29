@@ -24,78 +24,65 @@ $activeNav = 'events';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<section class="page-head">
-    <div class="container">
-        <span class="eyebrow">Events</span>
-        <h1>Browse events</h1>
-        <p>Seminars, workshops, competitions and more. Open an event to see the details and register.</p>
+<h1>Events</h1>
+
+<form class="filter-bar" method="get" action="<?= e(url('events.php')) ?>" role="search">
+    <div class="form-group">
+        <label for="q">Search</label>
+        <input class="input" id="q" name="q" type="search" value="<?= e($filters['q']) ?>" placeholder="Title or keyword" maxlength="100">
     </div>
-</section>
-
-<section class="section-tight">
-    <div class="container">
-        <form class="filter-bar" method="get" action="<?= e(url('events.php')) ?>" role="search">
-            <div class="form-group">
-                <label for="q">Search</label>
-                <input class="input" id="q" name="q" type="search" value="<?= e($filters['q']) ?>" placeholder="Title or keyword" maxlength="100">
-            </div>
-            <?php if ($multiOrg): ?>
-                <div class="form-group">
-                    <label for="org">Organization</label>
-                    <select class="select" id="org" name="org">
-                        <option value="">All organizations</option>
-                        <?php foreach ($orgs as $o): ?>
-                            <option value="<?= e($o['id']) ?>"<?= $filters['org_id'] === (int) $o['id'] ? ' selected' : '' ?>><?= e($o['acronym']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-            <?php endif; ?>
-            <div class="form-group">
-                <label for="category">Category</label>
-                <select class="select" id="category" name="category">
-                    <option value="">All categories</option>
-                    <?php foreach ($categories as $c): ?>
-                        <option value="<?= e($c['id']) ?>"<?= $filters['category_id'] === (int) $c['id'] ? ' selected' : '' ?>><?= e($c['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="when">When</label>
-                <select class="select" id="when" name="when">
-                    <option value="">Upcoming and past</option>
-                    <option value="upcoming"<?= $filters['when'] === 'upcoming' ? ' selected' : '' ?>>Upcoming</option>
-                    <option value="past"<?= $filters['when'] === 'past' ? ' selected' : '' ?>>Past</option>
-                </select>
-            </div>
-            <div class="filter-actions">
-                <button class="btn btn-primary" type="submit">Search</button>
-                <?php if ($hasFilters): ?>
-                    <a class="btn btn-ghost" href="<?= e(url('events.php')) ?>">Clear</a>
-                <?php endif; ?>
-            </div>
-        </form>
-
-        <?php if ($events): ?>
-            <p class="muted small" aria-live="polite"><?= e(pagination_summary($pager, $pager['total'] === 1 ? 'event' : 'events')) ?></p>
-            <div class="grid grid-3">
-                <?php foreach ($events as $ev): ?>
-                    <?php require APP_ROOT . '/includes/event_card.php'; ?>
+    <?php if ($multiOrg): ?>
+        <div class="form-group">
+            <label for="org">Organization</label>
+            <select class="select" id="org" name="org">
+                <option value="">All organizations</option>
+                <?php foreach ($orgs as $o): ?>
+                    <option value="<?= e($o['id']) ?>"<?= $filters['org_id'] === (int) $o['id'] ? ' selected' : '' ?>><?= e($o['acronym']) ?></option>
                 <?php endforeach; ?>
-            </div>
-            <?= pagination_links($pager) ?>
-        <?php else: ?>
-            <div class="empty-state">
-                <?php if ($hasFilters): ?>
-                    <h3>No events match your search</h3>
-                    <p>Try other keywords or clear the filters.</p>
-                    <a class="btn" href="<?= e(url('events.php')) ?>">Clear filters</a>
-                <?php else: ?>
-                    <h3>No events yet</h3>
-                    <p>New events are posted here as soon as officers publish them.</p>
-                <?php endif; ?>
-            </div>
+            </select>
+        </div>
+    <?php endif; ?>
+    <div class="form-group">
+        <label for="category">Category</label>
+        <select class="select" id="category" name="category">
+            <option value="">All categories</option>
+            <?php foreach ($categories as $c): ?>
+                <option value="<?= e($c['id']) ?>"<?= $filters['category_id'] === (int) $c['id'] ? ' selected' : '' ?>><?= e($c['name']) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="when">When</label>
+        <select class="select" id="when" name="when">
+            <option value="">Upcoming and past</option>
+            <option value="upcoming"<?= $filters['when'] === 'upcoming' ? ' selected' : '' ?>>Upcoming</option>
+            <option value="past"<?= $filters['when'] === 'past' ? ' selected' : '' ?>>Past</option>
+        </select>
+    </div>
+    <div>
+        <button class="btn btn-primary" type="submit">Search</button>
+        <?php if ($hasFilters): ?>
+            <a href="<?= e(url('events.php')) ?>">Clear</a>
         <?php endif; ?>
     </div>
-</section>
+</form>
+
+<?php if ($events): ?>
+    <p class="muted"><?= e(pagination_summary($pager, $pager['total'] === 1 ? 'event' : 'events')) ?></p>
+    <ul class="event-list">
+        <?php foreach ($events as $ev): ?>
+            <?php require APP_ROOT . '/includes/event_card.php'; ?>
+        <?php endforeach; ?>
+    </ul>
+    <?= pagination_links($pager) ?>
+<?php else: ?>
+    <div class="empty-state">
+        <?php if ($hasFilters): ?>
+            <p>No events match your search. <a href="<?= e(url('events.php')) ?>">Clear the filters</a>.</p>
+        <?php else: ?>
+            <p>No events yet. New events are posted here as soon as officers publish them.</p>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

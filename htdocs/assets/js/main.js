@@ -1,62 +1,6 @@
 (function () {
     'use strict';
 
-    // Public nav: menu toggle on small screens.
-    var navToggle = document.querySelector('.nav-toggle');
-    var siteNav = document.getElementById('site-nav');
-    if (navToggle && siteNav) {
-        var setNav = function (open) {
-            navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            siteNav.classList.toggle('is-open', open);
-        };
-        navToggle.addEventListener('click', function () {
-            setNav(navToggle.getAttribute('aria-expanded') !== 'true');
-        });
-        document.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Escape' && siteNav.classList.contains('is-open')) {
-                setNav(false);
-                navToggle.focus();
-            }
-        });
-        // Close the menu if the window grows past the mobile breakpoint.
-        window.matchMedia('(min-width: 1024px)').addEventListener('change', function (mq) {
-            if (mq.matches) { setNav(false); }
-        });
-    }
-
-    // Admin sidebar: off-canvas on small screens.
-    var sidebarToggle = document.querySelector('.sidebar-toggle');
-    var sidebar = document.getElementById('admin-sidebar');
-    var overlay = document.querySelector('.admin-overlay');
-    if (sidebarToggle && sidebar) {
-        var setSidebar = function (open) {
-            sidebarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            sidebar.classList.toggle('is-open', open);
-            if (overlay) { overlay.hidden = !open; }
-        };
-        sidebarToggle.addEventListener('click', function () {
-            setSidebar(sidebarToggle.getAttribute('aria-expanded') !== 'true');
-        });
-        if (overlay) {
-            overlay.addEventListener('click', function () { setSidebar(false); });
-        }
-        document.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Escape' && sidebar.classList.contains('is-open')) {
-                setSidebar(false);
-                sidebarToggle.focus();
-            }
-        });
-        window.matchMedia('(min-width: 1024px)').addEventListener('change', function (mq) {
-            if (mq.matches) { setSidebar(false); }
-        });
-    }
-
-    // Dismissible flash messages.
-    document.addEventListener('click', function (ev) {
-        var btn = ev.target.closest('.alert-close');
-        if (btn) { btn.closest('.alert').remove(); }
-    });
-
     // Confirmation prompt: <form data-confirm="Delete this event?"> or <a data-confirm="...">.
     document.addEventListener('submit', function (ev) {
         var form = ev.target;
@@ -128,5 +72,55 @@
     // Print buttons: <button data-print>.
     document.addEventListener('click', function (ev) {
         if (ev.target.closest('[data-print]')) { window.print(); }
+    });
+
+    // Check-in scanner (admin/checkin.php). A scanned code fills the ticket field and
+    // submits the form. The camera restarts after each scan until Stop is pressed.
+    window.addEventListener('load', function () {
+        var reader = document.getElementById('qr-reader');
+        var form = document.getElementById('checkin-form');
+        if (!reader || !form || typeof window.Html5Qrcode === 'undefined') { return; }
+        var input = document.getElementById(reader.getAttribute('data-scan-target'));
+        var startBtn = document.querySelector('[data-scanner-start]');
+        var stopBtn = document.querySelector('[data-scanner-stop]');
+        var status = document.querySelector('[data-scanner-status]');
+        var scanner = new window.Html5Qrcode('qr-reader');
+        var busy = false;
+        var remember = function (on) {
+            try { sessionStorage.setItem('scannerOn', on ? '1' : '0'); } catch (e) { /* storage blocked */ }
+        };
+        var setRunning = function (on) {
+            startBtn.hidden = on;
+            stopBtn.hidden = !on;
+        };
+        var start = function () {
+            status.textContent = 'Starting camera...';
+            scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, function (text) {
+                if (busy) { return; }
+                busy = true;
+                input.value = text;
+                status.textContent = 'Ticket read. Checking in...';
+                scanner.stop().finally(function () { form.submit(); });
+            }).then(function () {
+                setRunning(true);
+                remember(true);
+                status.textContent = 'Point the camera at a ticket QR code.';
+            }).catch(function () {
+                setRunning(false);
+                remember(false);
+                status.textContent = 'The camera could not start. Allow camera access (the site must use HTTPS or localhost), or type the code below.';
+            });
+        };
+        startBtn.addEventListener('click', start);
+        stopBtn.addEventListener('click', function () {
+            remember(false);
+            scanner.stop().finally(function () {
+                setRunning(false);
+                status.textContent = 'Camera stopped.';
+            });
+        });
+        var wasOn = false;
+        try { wasOn = sessionStorage.getItem('scannerOn') === '1'; } catch (e) { /* storage blocked */ }
+        if (wasOn) { start(); }
     });
 })();

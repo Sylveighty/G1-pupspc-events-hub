@@ -29,14 +29,13 @@ $adminNav = 'categories';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
 
-<div class="grid grid-2 admin-split">
-    <section class="card">
-        <div class="card-header"><h2>All categories</h2></div>
+    <section>
+        <h2>All categories</h2>
         <?php if (!$categories): ?>
             <div class="empty-state"><h3>No categories yet</h3><p>Add the first one with the form.</p></div>
         <?php else: ?>
             <div class="table-wrap">
-                <table class="table table-compact">
+                <table class="table">
                     <thead>
                         <tr><th scope="col">Name</th><th scope="col" class="num">Events</th><th scope="col" class="actions">Actions</th></tr>
                     </thead>
@@ -62,23 +61,20 @@ require __DIR__ . '/../../includes/admin_header.php';
         <?php endif; ?>
     </section>
 
-    <section class="card">
-        <div class="card-header"><h2>Add a category</h2></div>
-        <div class="card-body">
-            <form class="form" method="post" action="<?= e(url('admin/categories/index.php')) ?>">
-                <?= csrf_field() ?>
-                <div class="form-group">
-                    <label for="name">Name <span class="required" aria-hidden="true">*</span></label>
-                    <input class="<?= e(input_class($errors, 'name')) ?>" id="name" name="name" type="text"
-                           value="<?= e(old('name')) ?>" required minlength="2" maxlength="50"<?= error_attrs($errors, 'name') ?>>
-                    <?= field_error($errors, 'name') ?>
-                </div>
-                <div class="form-actions">
-                    <button class="btn btn-primary" type="submit">Add category</button>
-                </div>
-            </form>
-        </div>
+    <section>
+        <h2>Add a category</h2>
+        <form class="form" method="post" action="<?= e(url('admin/categories/index.php')) ?>">
+            <?= csrf_field() ?>
+            <div class="form-group">
+                <label for="name">Name <span class="required" aria-hidden="true">*</span></label>
+                <input class="<?= e(input_class($errors, 'name')) ?>" id="name" name="name" type="text"
+                       value="<?= e(old('name')) ?>" required minlength="2" maxlength="50"<?= error_attrs($errors, 'name') ?>>
+                <?= field_error($errors, 'name') ?>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Add category</button>
+            </div>
+        </form>
     </section>
-</div>
 
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

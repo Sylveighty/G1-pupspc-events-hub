@@ -16,12 +16,12 @@ $adminNav = 'organizations';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
 
-<div class="page-actions">
+<div class="cluster">
     <p class="muted">Organizations that host events. Inactive ones are hidden from the public site.</p>
     <a class="btn btn-primary" href="<?= e(url('admin/organizations/create.php')) ?>">Add organization</a>
 </div>
 
-<section class="card">
+<section>
     <?php if (!$orgs): ?>
         <div class="empty-state"><h3>No organizations yet</h3><p>Add the first organization to start creating events.</p></div>
     <?php else: ?>
@@ -40,16 +40,8 @@ require __DIR__ . '/../../includes/admin_header.php';
                     <?php foreach ($orgs as $org): ?>
                         <tr>
                             <td>
-                                <div class="org-cell">
-                                    <span class="brand-mark brand-mark-sm" aria-hidden="true">
-                                        <?php if ($org['logo_path']): ?>
-                                            <img src="<?= e(url($org['logo_path'])) ?>" alt="">
-                                        <?php else: ?>
-                                            <?= e(mb_substr($org['acronym'], 0, 1)) ?>
-                                        <?php endif; ?>
-                                    </span>
-                                    <span><strong><?= e($org['acronym']) ?></strong><br><span class="small muted"><?= e($org['full_name']) ?></span></span>
-                                </div>
+                                <?php if ($org['logo_path']): ?><img src="<?= e(url($org['logo_path'])) ?>" alt="" width="32" height="32"> <?php endif; ?>
+                                <span><strong><?= e($org['acronym']) ?></strong><br><span class="small muted"><?= e($org['full_name']) ?></span></span>
                             </td>
                             <td><?= e($org['course_college'] ?? '') ?></td>
                             <td>

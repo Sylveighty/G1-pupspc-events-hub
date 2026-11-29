@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /*
- * Public event queries. Lists only ever show published events of active
- * organizations. "taken" is pending plus approved registrations.
+ * Public event queries. Lists show published events of active organizations,
+ * plus completed ones in past lists. "taken" is pending plus approved registrations.
  */
 
 const PUBLIC_EVENT_COLUMNS = "
@@ -27,7 +27,17 @@ const PUBLIC_EVENT_JOINS = '
  */
 function public_event_where(array $filters): array
 {
-    $where = ["ev.status = 'published'", 'o.is_active = 1'];
+    // Upcoming lists show published events only. Past lists also include
+    // completed events, since officers mark finished events as completed.
+    $when = $filters['when'] ?? '';
+    if ($when === 'upcoming') {
+        $where = ["ev.status = 'published'", 'ev.start_at >= NOW()'];
+    } elseif ($when === 'past') {
+        $where = ["ev.status IN ('published', 'completed')", 'ev.start_at < NOW()'];
+    } else {
+        $where = ["(ev.status = 'published' OR (ev.status = 'completed' AND ev.start_at < NOW()))"];
+    }
+    $where[] = 'o.is_active = 1';
     $params = [];
 
     if (($filters['q'] ?? '') !== '') {
@@ -43,12 +53,6 @@ function public_event_where(array $filters): array
         $where[] = 'ev.category_id = ?';
         $params[] = (int) $filters['category_id'];
     }
-    if (($filters['when'] ?? '') === 'upcoming') {
-        $where[] = 'ev.start_at >= NOW()';
-    } elseif (($filters['when'] ?? '') === 'past') {
-        $where[] = 'ev.start_at < NOW()';
-    }
-
     return ['WHERE ' . implode(' AND ', $where), $params];
 }
 

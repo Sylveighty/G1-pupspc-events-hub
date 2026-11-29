@@ -358,3 +358,47 @@ function attempt_login(string $identifier, string $password, bool $adminOnly): a
 
     return ['user' => $user];
 }
+
+const STUDENT_NO_PATTERN = '/^\d{4}-\d{5}-[A-Z]{2}-\d$/';
+
+/** Error for a student number (already uppercased), or null. Checks uniqueness, skipping $exceptUserId. */
+function student_no_problem(string $studentNo, int $exceptUserId = 0): ?string
+{
+    if ($studentNo === '') {
+        return 'Student number is required.';
+    }
+    if (!preg_match(STUDENT_NO_PATTERN, $studentNo)) {
+        return 'Use the format 2024-12345-SP-0.';
+    }
+    $stmt = db()->prepare('SELECT 1 FROM users WHERE student_no = ? AND id <> ?');
+    $stmt->execute([$studentNo, $exceptUserId]);
+    return $stmt->fetchColumn() ? 'An account with this student number already exists.' : null;
+}
+
+/** Error for an email (already lowercased), or null. Checks uniqueness, skipping $exceptUserId. */
+function email_problem(string $email, int $exceptUserId = 0): ?string
+{
+    if ($email === '') {
+        return 'Email is required.';
+    }
+    if (strlen($email) > 150 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        return 'Enter a valid email address.';
+    }
+    $stmt = db()->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ?');
+    $stmt->execute([$email, $exceptUserId]);
+    return $stmt->fetchColumn() ? 'An account with this email already exists.' : null;
+}
+
+/** A temporary password that meets password_problem(): 12 characters with letters and digits. */
+function temporary_password(): string
+{
+    $letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+    $digits = '23456789';
+    $all = $letters . $digits;
+    $chars = [$letters[random_int(0, strlen($letters) - 1)], $digits[random_int(0, strlen($digits) - 1)]];
+    for ($i = 0; $i < 10; $i++) {
+        $chars[] = $all[random_int(0, strlen($all) - 1)];
+    }
+    shuffle($chars);
+    return implode('', $chars);
+}

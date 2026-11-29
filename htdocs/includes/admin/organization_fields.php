@@ -8,12 +8,12 @@ $action = $isEdit ? 'admin/organizations/edit.php?id=' . $org['id'] : 'admin/org
 $activeChecked = $_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['is_active']) : (bool) ($org['is_active'] ?? true);
 ?>
 <?php if ($errors): ?>
-    <div class="alert alert-error" role="alert"><div class="alert-body">Please fix the highlighted fields.</div></div>
+    <div class="alert alert-error" role="alert">Please fix the highlighted fields.</div>
 <?php endif; ?>
 
-<form class="form form-wide" method="post" action="<?= e(url($action)) ?>" enctype="multipart/form-data">
+<form class="form" method="post" action="<?= e(url($action)) ?>" enctype="multipart/form-data">
     <?= csrf_field() ?>
-    <div class="form-row">
+    <div>
         <div class="form-group">
             <label for="acronym">Acronym <span class="required" aria-hidden="true">*</span></label>
             <input class="<?= e(input_class($errors, 'acronym')) ?>" id="acronym" name="acronym" type="text"
@@ -46,8 +46,8 @@ $activeChecked = $_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['is_active
     <div class="form-group">
         <label for="logo">Logo</label>
         <?php if (!empty($org['logo_path'])): ?>
-            <div class="current-image">
-                <img src="<?= e(url($org['logo_path'])) ?>" alt="Current logo of <?= e($org['acronym']) ?>" class="current-logo">
+            <div>
+                <img src="<?= e(url($org['logo_path'])) ?>" alt="Current logo of <?= e($org['acronym']) ?>" width="72">
                 <label class="check"><input type="checkbox" name="remove_logo" value="1"> Remove current logo</label>
             </div>
         <?php endif; ?>

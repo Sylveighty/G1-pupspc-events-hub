@@ -22,7 +22,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $errors = $result['errors'];
 }
 
-$siteOrg = default_org();
 $signedInStudent = is_logged_in() ? current_user() : null;
 ?>
 <!doctype html>
@@ -36,55 +35,40 @@ $signedInStudent = is_logged_in() ? current_user() : null;
     <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
     <script src="<?= e(url('assets/js/main.js')) ?>" defer></script>
 </head>
-<body class="admin-body">
-<main id="main" class="admin-auth">
-    <div class="auth-card">
-        <a class="admin-auth-brand" href="<?= e(url('index.php')) ?>">
-            <?php require APP_ROOT . '/includes/brand_mark.php'; ?>
-            <span><?= e(APP_NAME) ?><small>Admin panel</small></span>
-        </a>
+<body class="admin">
+<main id="main" class="container">
+    <p><a href="<?= e(url('index.php')) ?>"><?= e(APP_NAME) ?></a></p>
+    <h1>Admin login</h1>
+    <p class="muted">For organization officers and site administrators only.</p>
 
-        <?php require APP_ROOT . '/includes/flash.php'; ?>
+    <?php require APP_ROOT . '/includes/flash.php'; ?>
 
-        <div class="card">
-            <div class="card-body">
-                <h1>Admin login</h1>
-                <p class="muted">For organization officers and site administrators only.</p>
-
-                <?php if ($signedInStudent): ?>
-                    <div class="alert alert-info"><div class="alert-body">
-                        You are logged in as <?= e($signedInStudent['full_name']) ?>, which is not an admin account.
-                        Logging in here will switch accounts.
-                    </div></div>
-                <?php endif; ?>
-
-                <?php if ($formError !== ''): ?>
-                    <div class="alert alert-error" role="alert"><div class="alert-body"><?= e($formError) ?></div></div>
-                <?php endif; ?>
-
-                <form class="form" method="post" action="<?= e(url('admin/login.php')) ?>">
-                    <?= csrf_field() ?>
-                    <div class="form-group">
-                        <label for="identifier">Email or student number</label>
-                        <input class="<?= e(input_class($errors, 'identifier')) ?>" id="identifier" name="identifier" type="text"
-                               value="<?= e(old('identifier')) ?>" autocomplete="username" required maxlength="150" autofocus<?= error_attrs($errors, 'identifier') ?>>
-                        <?= field_error($errors, 'identifier') ?>
-                    </div>
-                    <div class="form-group">
-                        <label for="password">Password</label>
-                        <input class="<?= e(input_class($errors, 'password')) ?>" id="password" name="password" type="password"
-                               autocomplete="current-password" required<?= error_attrs($errors, 'password') ?>>
-                        <?= field_error($errors, 'password') ?>
-                    </div>
-                    <div class="form-actions">
-                        <button class="btn btn-primary btn-block" type="submit">Log in to admin panel</button>
-                    </div>
-                </form>
-            </div>
+    <?php if ($signedInStudent): ?>
+        <div class="alert alert-info">
+            You are logged in as <?= e($signedInStudent['full_name']) ?>, which is not an admin account. Logging in here will switch accounts.
         </div>
+    <?php endif; ?>
 
-        <p class="auth-switch"><a href="<?= e(url('index.php')) ?>">Back to the public site</a></p>
-    </div>
+    <?php if ($formError !== ''): ?>
+        <div class="alert alert-error" role="alert"><?= e($formError) ?></div>
+    <?php endif; ?>
+
+    <form class="form" method="post" action="<?= e(url('admin/login.php')) ?>">
+        <?= csrf_field() ?>
+        <div class="form-group">
+            <label for="identifier">Email or student number</label>
+            <input class="<?= e(input_class($errors, 'identifier')) ?>" id="identifier" name="identifier" type="text"
+                   value="<?= e(old('identifier')) ?>" autocomplete="username" required maxlength="150" autofocus<?= error_attrs($errors, 'identifier') ?>>
+            <?= field_error($errors, 'identifier') ?>
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input class="<?= e(input_class($errors, 'password')) ?>" id="password" name="password" type="password"
+                   autocomplete="current-password" required<?= error_attrs($errors, 'password') ?>>
+            <?= field_error($errors, 'password') ?>
+        </div>
+        <button class="btn btn-primary" type="submit">Log in to admin panel</button>
+    </form>
 </main>
 </body>
 </html>

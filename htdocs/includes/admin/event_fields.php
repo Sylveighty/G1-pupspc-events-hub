@@ -14,13 +14,13 @@ $approval = old('requires_approval', (string) ($event['requires_approval'] ?? '0
 $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK);
 ?>
 <?php if ($errors): ?>
-    <div class="alert alert-error" role="alert"><div class="alert-body">Please fix the highlighted fields.</div></div>
+    <div class="alert alert-error" role="alert">Please fix the highlighted fields.</div>
 <?php endif; ?>
 
-<form class="form form-wide" method="post" action="<?= e(url($action)) ?>" enctype="multipart/form-data">
+<form class="form" method="post" action="<?= e(url($action)) ?>" enctype="multipart/form-data">
     <?= csrf_field() ?>
 
-    <fieldset class="form-section">
+    <fieldset>
         <legend>Details</legend>
         <div class="form-group">
             <label for="organization_id">Organizing organization <span class="required" aria-hidden="true">*</span></label>
@@ -45,7 +45,7 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
                       required maxlength="10000"<?= error_attrs($errors, 'description') ?>><?= e(old('description', $event['description'] ?? '')) ?></textarea>
             <?= field_error($errors, 'description') ?>
         </div>
-        <div class="form-row">
+        <div>
             <div class="form-group">
                 <label for="category_id">Category <span class="required" aria-hidden="true">*</span></label>
                 <select class="<?= e(input_class($errors, 'category_id', 'select')) ?>" id="category_id" name="category_id" required<?= error_attrs($errors, 'category_id') ?>>
@@ -71,9 +71,9 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
         </div>
     </fieldset>
 
-    <fieldset class="form-section">
+    <fieldset>
         <legend>Schedule and slots</legend>
-        <div class="form-row">
+        <div>
             <div class="form-group">
                 <label for="start_at">Starts <span class="required" aria-hidden="true">*</span></label>
                 <input class="<?= e(input_class($errors, 'start_at')) ?>" id="start_at" name="start_at" type="datetime-local"
@@ -87,7 +87,7 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
                 <?= field_error($errors, 'end_at') ?>
             </div>
         </div>
-        <div class="form-row">
+        <div>
             <div class="form-group">
                 <label for="registration_deadline">Registration deadline <span class="required" aria-hidden="true">*</span></label>
                 <input class="<?= e(input_class($errors, 'registration_deadline')) ?>" id="registration_deadline" name="registration_deadline" type="datetime-local"
@@ -107,7 +107,7 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
                 <?= field_error($errors, 'capacity') ?>
             </div>
         </div>
-        <div class="form-row">
+        <div>
             <div class="form-group">
                 <label for="requires_approval">Registrations</label>
                 <select class="select" id="requires_approval" name="requires_approval">
@@ -129,12 +129,12 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
         </div>
     </fieldset>
 
-    <fieldset class="form-section">
+    <fieldset>
         <legend>Banner</legend>
         <div class="form-group">
             <?php if (!empty($event['banner_path'])): ?>
-                <div class="current-image">
-                    <img src="<?= e(url($event['banner_path'])) ?>" alt="Current banner" class="current-banner">
+                <div>
+                    <img src="<?= e(url($event['banner_path'])) ?>" alt="Current banner" width="240">
                     <label class="check"><input type="checkbox" name="remove_banner" value="1"> Remove current banner</label>
                 </div>
             <?php endif; ?>

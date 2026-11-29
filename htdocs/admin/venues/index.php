@@ -28,9 +28,8 @@ $adminNav = 'venues';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
 
-<div class="grid grid-2 admin-split">
-    <section class="card">
-        <div class="card-header"><h2>All venues</h2></div>
+    <section>
+        <h2>All venues</h2>
         <?php if (!$venues): ?>
             <div class="empty-state"><h3>No venues yet</h3><p>Add the first one with the form.</p></div>
         <?php else: ?>
@@ -70,12 +69,9 @@ require __DIR__ . '/../../includes/admin_header.php';
         <?php endif; ?>
     </section>
 
-    <section class="card">
-        <div class="card-header"><h2>Add a venue</h2></div>
-        <div class="card-body">
-            <?php $venue = null; require APP_ROOT . '/includes/admin/venue_fields.php'; ?>
-        </div>
+    <section>
+        <h2>Add a venue</h2>
+        <?php $venue = null; require APP_ROOT . '/includes/admin/venue_fields.php'; ?>
     </section>
-</div>
 
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

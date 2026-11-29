@@ -27,10 +27,6 @@ $adminNav = 'venues';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
 
-<section class="card admin-form-card">
-    <div class="card-body">
-        <?php require APP_ROOT . '/includes/admin/venue_fields.php'; ?>
-    </div>
-</section>
+<?php require APP_ROOT . '/includes/admin/venue_fields.php'; ?>
 
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>
