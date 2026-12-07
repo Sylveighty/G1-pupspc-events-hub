@@ -55,6 +55,8 @@ $adminNav = 'dashboard';
 require __DIR__ . '/../includes/admin_header.php';
 ?>
 
+<p class="lead"><?= e($user['full_name']) ?> &middot; <?= $isSuper ? 'Super admins can manage every organization.' : 'Org admins manage only their assigned organizations.' ?></p>
+
 <?php if ($isSuper && count($orgChoices) > 1): ?>
     <form class="filter-bar" method="get" action="<?= e(url('admin/index.php')) ?>">
         <div class="form-group">
@@ -79,10 +81,10 @@ require __DIR__ . '/../includes/admin_header.php';
     <?php endforeach; ?>
 </dl>
 <?php if ($stats['Pending registrations'] > 0): ?>
-    <p><a href="<?= e(url('admin/registrations.php')) ?>">Review pending registrations</a></p>
+    <p><a class="btn btn-primary" href="<?= e(url('admin/registrations.php')) ?>">Review pending registrations</a></p>
 <?php endif; ?>
 
-<section>
+<section class="panel">
     <h2>Next 5 upcoming events</h2>
     <?php if (!$nextEvents): ?>
         <p class="muted">No upcoming events.</p>
@@ -107,7 +109,7 @@ require __DIR__ . '/../includes/admin_header.php';
     <?php endif; ?>
 </section>
 
-<section>
+<section class="panel">
     <h2>Recent registrations</h2>
     <?php if (!$recent): ?>
         <p class="muted">No registrations yet.</p>

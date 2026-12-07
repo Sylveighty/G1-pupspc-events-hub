@@ -1,4 +1,4 @@
--- EXPLICIT Events Hub: database schema
+-- PUPSPC Event Hub: database schema
 --
 -- Import order: schema.sql, then seed.sql.
 -- In phpMyAdmin, select (or create) the database first, then use the Import tab.

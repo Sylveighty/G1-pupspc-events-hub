@@ -1,4 +1,4 @@
--- EXPLICIT Events Hub: complete database (schema + demo data in one file)
+-- PUPSPC Event Hub: complete database (schema + demo data in one file)
 --
 -- Import this single file in phpMyAdmin (select the database first, then Import),
 -- or import schema.sql followed by seed.sql. The result is the same.
@@ -15,7 +15,7 @@
 -- Schema
 -- ---------------------------------------------------------------------------
 
--- EXPLICIT Events Hub: database schema
+-- PUPSPC Event Hub: database schema
 --
 -- Import order: schema.sql, then seed.sql.
 -- In phpMyAdmin, select (or create) the database first, then use the Import tab.
@@ -184,7 +184,7 @@ CREATE TABLE announcements (
 -- Demo data
 -- ---------------------------------------------------------------------------
 
--- EXPLICIT Events Hub: demo data
+-- PUPSPC Event Hub: demo data
 --
 -- Import AFTER schema.sql. Every person, student number and email below is fictional.
 -- Event dates are relative to the day you import, so "upcoming" events stay upcoming.

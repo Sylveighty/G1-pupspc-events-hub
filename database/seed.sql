@@ -1,4 +1,4 @@
--- EXPLICIT Events Hub: demo data
+-- PUPSPC Event Hub: demo data
 --
 -- Import AFTER schema.sql. Every person, student number and email below is fictional.
 -- Event dates are relative to the day you import, so "upcoming" events stay upcoming.

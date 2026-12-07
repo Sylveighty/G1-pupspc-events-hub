@@ -8,7 +8,7 @@ Fill in the parts marked _TODO_ and add the screenshots before submitting. The s
 
 | Item | Value |
 |---|---|
-| Website name | EXPLICIT Events Hub |
+| Website name | PUPSPC Event Hub |
 | Host organization | EXPLICIT, the BSIT student organization of PUP |
 | Purpose | Let student organizations publish events, take online registrations, check attendees in with QR tickets, and issue e-certificates. |
 | Target users | PUP students (participants), EXPLICIT officers (administrators) and officers of other organizations such as ARMS, GEMS, GEMMA, JPIA and JPMAP, and a super administrator that review event requests, approve or reject them, manage organization accounts, and oversee the platform.  |

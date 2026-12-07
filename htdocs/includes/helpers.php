@@ -62,6 +62,33 @@ function active_org_count(): int
     return $count;
 }
 
+/** The two header lines: APP_NAME split at its first space, e.g. ['PUPSPC', 'Event Hub']. */
+function brand_lines(): array
+{
+    $parts = explode(' ', trim(APP_NAME), 2);
+    return [$parts[0], $parts[1] ?? ''];
+}
+
+/** Path of the logo shown in the layouts: the home org's uploaded logo, else the bundled one. */
+function brand_logo(?array $org): string
+{
+    return !empty($org['logo_path']) ? (string) $org['logo_path'] : 'assets/img/logo-mark.png';
+}
+
+/**
+ * Image for an event card or page: the uploaded banner, otherwise bundled
+ * artwork picked by category name.
+ */
+function event_image(array $event): string
+{
+    if (!empty($event['banner_path'])) {
+        return (string) $event['banner_path'];
+    }
+    return stripos((string) ($event['category'] ?? ''), 'seminar') !== false
+        ? 'assets/img/art-seminar.webp'
+        : 'assets/img/art-workshop.webp';
+}
+
 /** aria-current attribute for the nav item matching the current page. */
 function nav_current(string $item, string $active): string
 {

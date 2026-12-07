@@ -22,6 +22,9 @@ require $configFile;
 if (!defined('APP_TAGLINE')) {
     define('APP_TAGLINE', 'Seminars, workshops and competitions for students, all in one place.');
 }
+if (!defined('APP_CAMPUS')) {
+    define('APP_CAMPUS', 'PUP San Pedro Campus');
+}
 
 // Errors: visible while developing, logged only in production.
 error_reporting(E_ALL);

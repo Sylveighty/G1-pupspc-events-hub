@@ -30,15 +30,17 @@ $signedInStudent = is_logged_in() ? current_user() : null;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title><?= e('Admin login | ' . APP_NAME) ?></title>
+    <title><?= e('Officer login | ' . APP_NAME) ?></title>
+    <link rel="icon" type="image/png" href="<?= e(url('assets/img/favicon.png')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
     <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
     <script src="<?= e(url('assets/js/main.js')) ?>" defer></script>
 </head>
 <body class="admin">
-<main id="main" class="container">
-    <p><a href="<?= e(url('index.php')) ?>"><?= e(APP_NAME) ?></a></p>
-    <h1>Admin login</h1>
+<main id="main" class="container auth">
+  <div class="auth-card">
+    <a href="<?= e(url('index.php')) ?>"><img class="auth-logo" src="<?= e(url('assets/img/logo.png')) ?>" alt="<?= e(APP_NAME) ?> home" width="622" height="560"></a>
+    <h1>Officer login</h1>
     <p class="muted">For organization officers and site administrators only.</p>
 
     <?php require APP_ROOT . '/includes/flash.php'; ?>
@@ -67,8 +69,10 @@ $signedInStudent = is_logged_in() ? current_user() : null;
                    autocomplete="current-password" required<?= error_attrs($errors, 'password') ?>>
             <?= field_error($errors, 'password') ?>
         </div>
-        <button class="btn btn-primary" type="submit">Log in to admin panel</button>
+        <button class="btn btn-primary" type="submit">Sign in to the officer panel</button>
     </form>
+    <p class="auth-alt">Students sign in on the <a href="<?= e(url('login.php')) ?>">main site</a>.</p>
+  </div>
 </main>
 </body>
 </html>

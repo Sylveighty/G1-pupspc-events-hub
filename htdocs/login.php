@@ -29,35 +29,39 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $errors = $result['errors'];
 }
 
-$pageTitle = 'Log in';
+$pageTitle = 'Sign in';
 $activeNav = 'login';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<h1>Log in</h1>
-<p class="muted">Use the email or student number you registered with.</p>
+<div class="container auth">
+    <div class="auth-card">
+        <h1>Welcome back</h1>
+        <p class="muted">Use your student account to keep your events and tickets together.</p>
 
-<?php if ($formError !== ''): ?>
-    <div class="alert alert-error" role="alert"><?= e($formError) ?></div>
-<?php endif; ?>
+        <?php if ($formError !== ''): ?>
+            <div class="alert alert-error" role="alert"><?= e($formError) ?></div>
+        <?php endif; ?>
 
-<form class="form" method="post" action="<?= e(url('login.php')) ?>">
-    <?= csrf_field() ?>
-    <div class="form-group">
-        <label for="identifier">Email or student number</label>
-        <input class="<?= e(input_class($errors, 'identifier')) ?>" id="identifier" name="identifier" type="text"
-               value="<?= e(old('identifier')) ?>" autocomplete="username" required maxlength="150" autofocus<?= error_attrs($errors, 'identifier') ?>>
-        <?= field_error($errors, 'identifier') ?>
+        <form class="form" method="post" action="<?= e(url('login.php')) ?>">
+            <?= csrf_field() ?>
+            <div class="form-group">
+                <label for="identifier">School email or student number</label>
+                <input class="<?= e(input_class($errors, 'identifier')) ?>" id="identifier" name="identifier" type="text"
+                       value="<?= e(old('identifier')) ?>" autocomplete="username" required maxlength="150" autofocus<?= error_attrs($errors, 'identifier') ?>>
+                <?= field_error($errors, 'identifier') ?>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input class="<?= e(input_class($errors, 'password')) ?>" id="password" name="password" type="password"
+                       autocomplete="current-password" required<?= error_attrs($errors, 'password') ?>>
+                <?= field_error($errors, 'password') ?>
+            </div>
+            <button class="btn btn-primary" type="submit">Sign in</button>
+        </form>
+
+        <p class="auth-alt">No account yet? <a href="<?= e(url('register.php')) ?>">Create one</a>. Officers sign in on the <a href="<?= e(url('admin/login.php')) ?>">officer login</a>.</p>
     </div>
-    <div class="form-group">
-        <label for="password">Password</label>
-        <input class="<?= e(input_class($errors, 'password')) ?>" id="password" name="password" type="password"
-               autocomplete="current-password" required<?= error_attrs($errors, 'password') ?>>
-        <?= field_error($errors, 'password') ?>
-    </div>
-    <button class="btn btn-primary" type="submit">Log in</button>
-</form>
-
-<p>No account yet? <a href="<?= e(url('register.php')) ?>">Create one</a></p>
+</div>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

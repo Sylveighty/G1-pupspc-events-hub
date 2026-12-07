@@ -43,39 +43,53 @@ $recent = $stmt->fetchAll();
 require __DIR__ . '/../includes/admin_header.php';
 ?>
 
-<p><a href="<?= e(url('admin/checkin.php')) ?>">&larr; All events</a></p>
+<p><a class="btn btn-sm" href="<?= e(url('admin/checkin.php')) ?>">All events</a></p>
 
-<p aria-live="polite">
-    Checked in: <strong><?= e($counts['checked_in']) ?></strong> / <?= e($counts['approved']) ?> approved
-</p>
+<div class="panel">
+    <div class="panel-head">
+        <div>
+            <h2><?= e($event['title']) ?></h2>
+            <p class="muted small"><?= e(date('j F Y, g:i A', strtotime($event['start_at']))) ?> &middot; <?= e($event['acronym']) ?></p>
+        </div>
+        <p class="checkin-count" aria-live="polite">
+            <strong><?= e($counts['checked_in']) ?></strong> / <?= e($counts['approved']) ?> approved checked in
+        </p>
+    </div>
+</div>
 
 <?php if (!$canCheckIn): ?>
     <div class="alert alert-error">Check-in is closed because this event is <?= e($event['status']) ?>.</div>
 <?php else: ?>
-    <section aria-labelledby="scan-heading">
-        <h3 id="scan-heading">Scan a ticket</h3>
-        <div id="qr-reader" class="qr-reader js-only" data-scan-target="ticket_code"></div>
-        <p class="js-only">
-            <button class="btn" type="button" data-scanner-start>Start camera</button>
-            <button class="btn" type="button" data-scanner-stop hidden>Stop camera</button>
-        </p>
-        <p class="small muted" data-scanner-status></p>
+    <div class="checkin-grid">
+        <section class="scanner js-only" aria-labelledby="scan-heading">
+            <h2 id="scan-heading">Ready to scan</h2>
+            <p>Start the camera and point it at an approved attendee's QR ticket.</p>
+            <div id="qr-reader" class="qr-reader" data-scan-target="ticket_code"></div>
+            <p class="cluster">
+                <button class="btn btn-primary" type="button" data-scanner-start>Start camera</button>
+                <button class="btn" type="button" data-scanner-stop hidden>Stop camera</button>
+            </p>
+            <p class="small muted" data-scanner-status></p>
+        </section>
 
-        <h3>Or type the ticket code</h3>
-        <form method="post" action="<?= e(url('admin/checkin.php?event_id=' . $event['id'])) ?>" id="checkin-form">
-            <?= csrf_field() ?>
-            <div class="form-group">
-                <label for="ticket_code">Ticket code</label>
-                <input class="input" id="ticket_code" name="ticket_code" type="text" required maxlength="20"
-                       autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
-            </div>
-            <button class="btn btn-primary" type="submit">Check in</button>
-        </form>
-    </section>
+        <section class="panel" aria-labelledby="manual-heading">
+            <h2 id="manual-heading">Camera not available?</h2>
+            <p class="muted">Enter the ticket code printed below the QR.</p>
+            <form method="post" action="<?= e(url('admin/checkin.php?event_id=' . $event['id'])) ?>" id="checkin-form">
+                <?= csrf_field() ?>
+                <div class="form-group">
+                    <label for="ticket_code">Ticket code</label>
+                    <input class="input mono" id="ticket_code" name="ticket_code" type="text" required maxlength="20"
+                           autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
+                </div>
+                <button class="btn btn-primary" type="submit">Check in attendee</button>
+            </form>
+        </section>
+    </div>
 <?php endif; ?>
 
-<section>
-    <h3>Latest check-ins</h3>
+<section class="panel">
+    <h2>Latest check-ins</h2>
     <?php if (!$recent): ?>
         <p class="muted">Nobody has checked in yet.</p>
     <?php else: ?>

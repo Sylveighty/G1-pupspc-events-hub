@@ -1,6 +1,6 @@
 # Setup
 
-How to run EXPLICIT Events Hub on your computer (XAMPP) and on InfinityFree.
+How to run PUPSPC Event Hub on your computer (XAMPP) and on InfinityFree.
 
 Requirements: PHP 8.0 or newer with the `pdo_mysql`, `mbstring` and `gd` extensions (all on by default in XAMPP and InfinityFree), and MySQL or MariaDB.
 

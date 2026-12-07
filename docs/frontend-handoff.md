@@ -1,6 +1,6 @@
 # Frontend Handoff
 
-The backend is complete. The pages use plain, semantic HTML and one small stylesheet (`htdocs/assets/css/style.css`) that only keeps them readable on phones and desktops. The visual design is yours to build.
+The backend is complete. The pages use semantic HTML and one stylesheet (`htdocs/assets/css/style.css`) that follows the Figma prototype: Manrope, plum and maroon tokens, poster-style cards and an admin sidebar shell. Design tokens (colors, spacing, radii, type sizes) are CSS custom properties at the top of the stylesheet.
 
 This note explains how the templates are put together and what must stay the same so nothing breaks.
 
@@ -25,6 +25,10 @@ htdocs/
   assets/css/style.css             the only stylesheet
   assets/js/main.js                the only site script
   assets/vendor/                   qrcode.js and html5-qrcode (do not edit)
+  assets/fonts/                    Manrope variable font (woff2) and its OFL licence
+  assets/img/                      logo.png (full lockup), logo-mark.png (header mark),
+                                   favicon.png, apple-touch-icon.png, art-workshop.webp and
+                                   art-seminar.webp (fallback event banners by category)
 ```
 
 Variables a page sets before including a layout:
@@ -34,6 +38,18 @@ Variables a page sets before including a layout:
 | `$pageTitle` | both layouts | browser tab title (admin layout also prints it as the `<h1>`) |
 | `$activeNav` | public layout | which nav link gets `aria-current="page"` |
 | `$adminNav` | admin layout | same, for the admin nav |
+
+The public `<main id="main" class="site-main">` has no width wrapper: each page wraps its own sections in `.container`, so bands (`.band`, `.band-plum`) can run edge to edge. The admin layout prints `<main id="main" class="admin-main">` inside `.admin-shell`, next to the sidebar.
+
+Layout helpers in `includes/helpers.php`:
+
+| Helper | Returns |
+|---|---|
+| `brand_lines()` | `APP_NAME` split at its first space, for the two header lines (`PUPSPC` / `Event Hub`) |
+| `brand_logo($org)` | the home org's uploaded logo, else `assets/img/logo-mark.png` |
+| `event_image($event)` | the event banner, else `art-seminar.webp` for seminar categories and `art-workshop.webp` for the rest |
+
+`APP_CAMPUS` (config) is the campus line in the footer; it defaults to "PUP San Pedro Campus".
 
 Inside templates, every variable that holds data is listed at the top of the file where it is queried. Partials document what they expect in their header comment.
 
@@ -66,8 +82,12 @@ All behavior is attached with `data-*` attributes and a few IDs, so classes can 
 | `#qr-reader`, `#checkin-form`, `#ticket_code`, `data-scanner-start`, `data-scanner-stop`, `data-scanner-status` | admin check-in | camera scanner; a scanned code fills `#ticket_code` and submits `#checkin-form` (needs `assets/vendor/html5-qrcode/html5-qrcode.min.js`) |
 | `.js-only` | ticket, check-in | hidden when JavaScript is off |
 | `.no-print` | ticket | hidden when printing |
+| `data-nav-toggle` with `aria-controls="id"` | public header, admin sidebar | Menu button on small screens; toggles `is-open` on the closest `[data-nav-root]` or else on the controlled element, and Escape closes it |
+| `data-nav-root` | admin sidebar | the element that receives `is-open` |
+| `data-confirm-dialog="dialog-id"` on a `<form>` | event register form | opens that `<dialog>` instead of submitting; the dialog's own form does the POST. Without JavaScript the outer form submits directly |
+| `data-dialog-close` | inside a `<dialog>` | closes the dialog |
 
-The mobile menu toggle and the admin sidebar from the earlier design were removed; the nav is now a plain list that wraps. Add your own menu script if the new design needs one.
+The Menu buttons only show when JavaScript is on (`.js .btn.nav-toggle`); without it the nav is always visible.
 
 ---
 
@@ -77,21 +97,30 @@ The current stylesheet styles these. Rename them if you like, but update the PHP
 
 | Class | Meaning |
 |---|---|
-| `container` | page width wrapper (`<main class="container">` in both layouts) |
-| `site-header`, `site-name`, `site-nav`, `site-footer` | layout parts |
-| `btn`, `btn-primary`, `btn-danger`, `btn-sm`, `link-button` | buttons; `link-button` is a `<button>` that looks like a link (logout) |
+| `container` | page width wrapper, used inside each section |
+| `site-header`, `header-bar`, `brand`, `brand-mark`, `brand-name`, `brand-sub`, `site-nav`, `nav-list`, `nav-account`, `nav-toggle`, `site-footer` | public layout parts |
+| `admin-shell`, `admin-sidebar`, `admin-brand`, `admin-role`, `admin-nav`, `admin-nav-plain`, `admin-main`, `admin-crumb` | admin layout parts |
+| `page-head`, `section`, `section-tight`, `section-head`, `band`, `band-plum`, `panel`, `prose`, `flash-area` | page sections and boxes |
+| `hero`, `stage`, `stage-art`, `stage-card`, `poster`, `steps`, `cta` | home page |
+| `chips`, `chip` | category and tab pills (current one has `is-active` or `aria-current`) |
+| `event-hero`, `event-body`, `register-panel`, `dialog` | event details and the register confirmation |
+| `auth`, `auth-card`, `auth-logo`, `auth-alt` | login, register, password and error cards |
+| `reg-list`, `reg-card` | My registrations |
+| `ticket-page` | ticket layout around `.ticket` |
+| `checkin-grid`, `scanner`, `checkin-count` | admin check-in |
+| `btn`, `btn-primary`, `btn-outline`, `btn-danger`, `btn-sm`, `btn-block`, `link-button` | buttons; `link-button` is a `<button>` that looks like a link (logout) |
 | `form`, `form-group`, `input`, `select`, `textarea`, `check`, `form-hint`, `form-actions`, `filter-bar`, `inline-form` | forms |
 | `is-invalid`, `field-error`, `required` | validation state (printed by the form helpers) |
 | `alert alert-success / -error / -info / -warning` | flash and page messages |
 | `badge badge-{status}` | status labels: `pending`, `approved`, `rejected`, `cancelled`, `attended`, `draft`, `published`, `completed`, `full`, `closed`, `org` |
 | `table-wrap`, `table`, `num`, `actions`, `nowrap` | data tables (`table-wrap` scrolls sideways on phones) |
 | `pagination`, `is-disabled` | page links from `pagination_links()` (current page has `aria-current="page"`) |
-| `event-list`, `event-card` | event lists and cards |
+| `event-list`, `event-list-3`, `event-card`, `event-media`, `date-chip`, `event-meta`, `event-card-foot` | event lists and cards (`event-list-3` goes to 3 columns at 1200px) |
 | `detail-list` | label/value `<dl>` lists |
 | `empty-state` | "nothing here yet" boxes |
 | `stats`, `stat` | dashboard numbers |
 | `ticket`, `qr-box`, `ticket-code` | ticket page |
-| `muted`, `small`, `mono`, `cluster`, `visually-hidden`, `skip-link` | small helpers |
+| `muted`, `small`, `mono`, `cluster`, `text-body`, `h3-size`, `visually-hidden`, `skip-link` | small helpers |
 
 Status badge names come straight from the database values, so a status is always `badge-` plus the value.
 
@@ -101,13 +130,13 @@ Status badge names come straight from the database values, so a status is always
 
 | Page | Who | Notes |
 |---|---|---|
-| `index.php` | everyone | up to 8 upcoming events |
+| `index.php` | everyone | hero, the next event as a poster, up to 4 upcoming events |
 | `events.php` | everyone | search, filters (org filter only with 2+ active orgs), 9 per page |
 | `event.php?id=` | everyone | details and the register button in all its states |
 | `organizations.php`, `org.php?slug=` | everyone | Organizations nav link only shows with 2+ active orgs |
 | `about.php` | everyone | static text |
 | `login.php`, `register.php`, `logout.php` | guests / users | |
-| `my-registrations.php`, `ticket.php?id=`, `certificate.php?id=`, `profile.php`, `change-password.php` | logged-in users | `certificate.php` returns a PDF |
+| `my-registrations.php?show=upcoming\|past`, `ticket.php?id=`, `certificate.php?id=`, `profile.php`, `change-password.php` | logged-in users | `certificate.php` returns a PDF |
 | `admin/login.php` | admins | stand-alone page (no admin layout) |
 | `admin/index.php` | admins | dashboard |
 | `admin/events/` | admins | list, create, edit, delete |

@@ -1,4 +1,4 @@
-# EXPLICIT Events Hub
+# PUPSPC Event Hub
 
 Event management and registration website for **EXPLICIT**, the BSIT student organization of PUP. Students browse and register for org events, receive QR tickets, check in at the venue, and download e-certificates. Officers manage everything from an admin panel. Built to support other orgs (ARMS, GEMS, GEMMA, JPIA, JPMAP and more) later.
 

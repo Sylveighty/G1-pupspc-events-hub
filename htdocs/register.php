@@ -70,8 +70,10 @@ $activeNav = 'register';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<h1>Create an account</h1>
-<p class="muted">Register once to sign up for events, get QR tickets and download your certificates.</p>
+<div class="container auth">
+<div class="auth-card">
+<h1>Your campus starts here</h1>
+<p class="muted">Register with your student number, school email, course and section.</p>
 
 <?php if ($errors): ?>
     <div class="alert alert-error" role="alert">Please fix the highlighted fields.</div>
@@ -102,7 +104,7 @@ require __DIR__ . '/includes/header.php';
         </div>
     </div>
     <div class="form-group">
-        <label for="email">Email <span class="required" aria-hidden="true">*</span></label>
+        <label for="email">School email <span class="required" aria-hidden="true">*</span></label>
         <input class="<?= e(input_class($errors, 'email')) ?>" id="email" name="email" type="email"
                value="<?= e(old('email')) ?>" autocomplete="email" required maxlength="150"<?= error_attrs($errors, 'email') ?>>
         <?= field_error($errors, 'email') ?>
@@ -128,6 +130,8 @@ require __DIR__ . '/includes/header.php';
     </div>
 </form>
 
-<p>Already registered? <a href="<?= e(url('login.php')) ?>">Log in</a></p>
+<p class="auth-alt">Already registered? <a href="<?= e(url('login.php')) ?>">Sign in</a></p>
+</div>
+</div>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
