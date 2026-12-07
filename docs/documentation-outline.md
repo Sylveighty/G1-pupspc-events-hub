@@ -44,7 +44,7 @@ Fill in the parts marked _TODO_ and add the screenshots before submitting. The s
 - Issue and download certificates
 - View and manage their organization's information.
 
-### 2.4 Organization Officer functions
+### 2.4 Super Admin functions
 - Oversee system-wide records and administrative activities.
 - Review, approve, reject, or request revisions to submitted event requests.
 - View a system-wide dashboard showing event statistics, registered users, organizations, and pending event requests
