@@ -36,14 +36,22 @@ Fill in the parts marked _TODO_ and add the screenshots before submitting. The s
 - Download certificates
 - Edit profile and change password
 
-### 2.3 Administrator functions
+### 2.3 Organization Officer functions
 - Dashboard with live counts, upcoming events and recent registrations
-- Create, edit and delete events, with banner upload
-- Approve, reject, cancel and delete registrations; export participant lists to CSV
+- Submit event requests for approval.
+- Approve, reject, cancel, view ,or delete student registrations in their organization's event; export participant lists to CSV
 - Check in attendees by scanning their QR ticket or typing the ticket code
 - Issue and download certificates
-- Manage organizations, categories, venues and users (super admin only)
-- Assign org admins who can only manage their own organization's events (super admin only)
+- View and manage their organization's information.
+
+### 2.4 Organization Officer functions
+- Oversee system-wide records and administrative activities.
+- Review, approve, reject, or request revisions to submitted event requests.
+- View a system-wide dashboard showing event statistics, registered users, organizations, and pending event requests
+- Create, update, deactivate, or delete user accounts.
+- Assign and manage Organization Officers or organization administrators.
+- Restrict organization administrators to managing only their assigned organization's events.
+- Monitor registrations and activities across the platform.
 
 ---
 
