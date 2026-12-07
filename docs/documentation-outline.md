@@ -11,7 +11,7 @@ Fill in the parts marked _TODO_ and add the screenshots before submitting. The s
 | Website name | EXPLICIT Events Hub |
 | Host organization | EXPLICIT, the BSIT student organization of PUP |
 | Purpose | Let student organizations publish events, take online registrations, check attendees in with QR tickets, and issue e-certificates. |
-| Target users | PUP students (participants), EXPLICIT officers (administrators), and officers of other organizations such as ARMS, GEMS, GEMMA, JPIA and JPMAP |
+| Target users | PUP students (participants), EXPLICIT officers (administrators) and officers of other organizations such as ARMS, GEMS, GEMMA, JPIA and JPMAP, and a super administrator that review event requests, approve or reject them, manage organization accounts, and oversee the platform.  |
 | Group members | _TODO: names and roles_ |
 
 **Problem addressed.** Organizations relied on scattered online forms, paper attendance sheets and certificates made by hand. This caused double sign-ups, overbooked rooms, lost attendance records and slow certificate release, and students had no single place to see events across organizations.
