@@ -27,7 +27,14 @@ $superLinks = $adminRole === 'super_admin' ? [
     'users'         => ['Users', 'admin/users/index.php'],
 ] : [];
 [$brandName, $brandSub] = brand_lines();
+// Breadcrumb: the home org for super admins, the assigned orgs for org admins.
 $crumbName = $siteOrg['acronym'] ?? APP_NAME;
+$crumbOrgIds = admin_org_ids();
+if ($crumbOrgIds) {
+    $stmt = db()->prepare('SELECT acronym FROM organizations WHERE id IN (' . implode(',', array_fill(0, count($crumbOrgIds), '?')) . ') ORDER BY acronym');
+    $stmt->execute($crumbOrgIds);
+    $crumbName = implode(', ', $stmt->fetchAll(PDO::FETCH_COLUMN)) ?: $crumbName;
+}
 ?>
 <!doctype html>
 <html lang="en" class="no-js">

@@ -42,7 +42,7 @@ require __DIR__ . '/includes/header.php';
 <section class="page-head">
     <div class="container">
         <h1>Find your kind<br>of campus experience</h1>
-        <p class="lead">Browse what is happening with <?= e($siteOrg['acronym'] ?? APP_NAME) ?>. Pick a topic and make time for something new.</p>
+        <p class="lead">Browse what is happening with <?= e($multiOrg ? 'student organizations on campus' : ($siteOrg['acronym'] ?? APP_NAME)) ?>. Pick a topic and make time for something new.</p>
 
         <form class="search-row" method="get" action="<?= e(url('events.php')) ?>" role="search">
             <label class="visually-hidden" for="q">Search events</label>

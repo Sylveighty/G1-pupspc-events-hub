@@ -120,6 +120,8 @@ strong { font-weight: 600; }
 .h3-size { font-size: 1.25rem; font-weight: 500; }
 .eyebrow { display: block; margin-bottom: var(--s-1); font-size: .875rem; font-weight: 500; color: var(--text-info); }
 .cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); }
+div.cluster { gap: var(--s-2); margin-bottom: var(--s-3); }
+div.cluster > p { margin: 0; }
 .stack > * + * { margin-top: var(--s-3); }
 .no-js .js-only { display: none !important; }
 
@@ -505,6 +507,7 @@ a.badge:hover { text-decoration: underline; }
 .admin-main section { margin-bottom: var(--s-5); }
 
 @media (max-width: 1023px) {
+    .admin-shell { grid-template-rows: auto 1fr; }
     .admin-sidebar { position: sticky; top: 0; z-index: 10; padding: var(--s-2) var(--s-3); border-right: 0; border-bottom: 1px solid var(--border); }
     .js .admin-sidebar .admin-nav, .js .admin-sidebar .admin-sidebar-foot, .js .admin-sidebar .admin-role { display: none; }
     .js .admin-sidebar.is-open { max-height: 100vh; overflow-y: auto; padding-bottom: var(--s-4); }

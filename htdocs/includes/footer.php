@@ -15,7 +15,7 @@
         </div>
         <p class="footer-note">
             <?= e(APP_CAMPUS) ?> &middot; Built for experiences beyond the classroom
-            <?php if ($siteOrg): ?>
+            <?php if ($siteOrg && active_org_count() < 2): ?>
                 <br><?= e($siteOrg['acronym']) ?>: <?= e($siteOrg['full_name']) ?><?= !empty($siteOrg['course_college']) ? ', ' . e($siteOrg['course_college']) : '' ?>
             <?php endif; ?>
             <br>&copy; <?= e(date('Y')) ?> <?= e(APP_NAME) ?>
