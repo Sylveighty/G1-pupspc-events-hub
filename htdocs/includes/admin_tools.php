@@ -185,7 +185,7 @@ function check_in_ticket(int $eventId, string $code): array
     $pdo->beginTransaction();
     try {
         $stmt = $pdo->prepare(
-            'SELECT r.id, r.event_id, r.status, r.checked_in_at, u.full_name, u.student_no, ev.title
+            'SELECT r.id, r.event_id, r.status, r.checked_in_at, u.full_name, u.student_no, ev.title, ev.organization_id
              FROM registrations r
              JOIN users u ON u.id = r.user_id
              JOIN events ev ON ev.id = r.event_id
@@ -198,7 +198,10 @@ function check_in_ticket(int $eventId, string $code): array
         if (!$reg) {
             $error = 'Invalid ticket: no registration has the code ' . $code . '.';
         } elseif ((int) $reg['event_id'] !== $eventId) {
-            $error = 'Wrong event: this ticket belongs to "' . $reg['title'] . '".';
+            // Name the other event only if it belongs to one of this admin's orgs.
+            $error = can_manage_org((int) $reg['organization_id'])
+                ? 'Wrong event: this ticket belongs to "' . $reg['title'] . '".'
+                : 'Wrong event: this ticket is not for this event.';
         } elseif ($reg['status'] !== 'approved') {
             $error = 'Not approved: the registration of ' . $reg['full_name'] . ' is ' . $reg['status'] . '.';
         } elseif ($reg['checked_in_at'] !== null) {

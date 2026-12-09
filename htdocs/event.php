@@ -53,7 +53,7 @@ require __DIR__ . '/includes/header.php';
                         <span class="badge badge-approval">Needs officer approval</span>
                     <?php endif; ?>
                 </p>
-                <p>Hosted by <a href="<?= e(url('org.php?slug=' . $event['org_slug'])) ?>"><?= e($event['org_name']) ?></a></p>
+                <p>Hosted by <a href="<?= e(url('org.php?slug=' . rawurlencode($event['org_slug']))) ?>"><?= e($event['org_name']) ?></a></p>
             </div>
             <div class="event-hero-art">
                 <img src="<?= e(url(event_image($event))) ?>" alt="<?= $event['banner_path'] ? 'Banner for ' . e($event['title']) : '' ?>" width="1200" height="900">
@@ -86,7 +86,7 @@ require __DIR__ . '/includes/header.php';
                                 <?php endif; ?>
                             </dd>
                         </div>
-                        <div><dt>Hosted by</dt><dd><a href="<?= e(url('org.php?slug=' . $event['org_slug'])) ?>"><?= e($event['acronym']) ?></a> &middot; <?= e($event['org_name']) ?></dd></div>
+                        <div><dt>Hosted by</dt><dd><a href="<?= e(url('org.php?slug=' . rawurlencode($event['org_slug']))) ?>"><?= e($event['acronym']) ?></a> &middot; <?= e($event['org_name']) ?></dd></div>
                     </dl>
                 </div>
             </div>

@@ -62,7 +62,7 @@ function active_org_count(): int
     return $count;
 }
 
-/** The two header lines: APP_NAME split at its first space, e.g. ['PUPSPC', 'Event Hub']. */
+/** The two header lines: APP_NAME split at its first space, e.g. ['PUPSPC', 'Events Hub']. */
 function brand_lines(): array
 {
     $parts = explode(' ', trim(APP_NAME), 2);

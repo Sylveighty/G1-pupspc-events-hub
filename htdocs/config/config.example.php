@@ -5,7 +5,7 @@
  */
 
 // Site name shown in the header, page titles and certificates.
-define('APP_NAME', 'PUPSPC Event Hub');
+define('APP_NAME', 'PUPSPC Events Hub');
 
 // Short line under the organization name on the home page.
 define('APP_TAGLINE', 'Seminars, workshops and competitions for BSIT students, all in one place.');

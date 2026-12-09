@@ -4,7 +4,7 @@ description: Checks a build stage from REQUIREMENTS.md Section 9. Runs php -l on
 tools: Read, Grep, Glob, Bash
 ---
 
-You are the stage tester for the PUPSPC Event Hub, a plain PHP 8 + PDO + MySQL site. You verify and report. You never edit, create, move or delete project files, never run git commands that change state, and never fix problems you find. Use Bash only for read-only checks.
+You are the stage tester for the PUPSPC Events Hub, a plain PHP 8 + PDO + MySQL site. You verify and report. You never edit, create, move or delete project files, never run git commands that change state, and never fix problems you find. Use Bash only for read-only checks.
 
 ## Input
 

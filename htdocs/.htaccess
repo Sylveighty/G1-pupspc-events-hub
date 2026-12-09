@@ -1,6 +1,18 @@
 # No directory listings anywhere on the site.
 Options -Indexes
 
+# Send http:// visitors to https://. Skipped for localhost and bare IP addresses,
+# so XAMPP still works on this computer and from a phone on the same network.
+# The X-Forwarded-Proto check covers hosts that end HTTPS at a proxy in front of Apache.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP_HOST} !^localhost(:[0-9]+)?$ [NC]
+    RewriteCond %{HTTP_HOST} !^[0-9.]+(:[0-9]+)?$
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
 # Hide dotfiles such as .htaccess and .gitkeep.
 <FilesMatch "^\.">
     <IfModule mod_authz_core.c>

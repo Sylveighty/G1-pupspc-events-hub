@@ -43,7 +43,9 @@ if ($crumbOrgIds) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title><?= e($pageTitle . ' | Admin | ' . APP_NAME) ?></title>
-    <link rel="icon" type="image/png" href="<?= e(url('assets/img/favicon.png')) ?>">
+    <link rel="icon" href="<?= e(url('assets/img/favicon.ico')) ?>" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" href="<?= e(url('assets/img/favicon-32.png')) ?>" sizes="32x32">
+    <link rel="apple-touch-icon" href="<?= e(url('assets/img/apple-touch-icon.png')) ?>">
     <link rel="preload" href="<?= e(url('assets/fonts/manrope-latin-wght.woff2')) ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
     <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>

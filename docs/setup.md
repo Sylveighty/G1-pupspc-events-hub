@@ -1,6 +1,6 @@
 # Setup
 
-How to run PUPSPC Event Hub on your computer (XAMPP) and on InfinityFree.
+How to run PUPSPC Events Hub on your computer (XAMPP) and on InfinityFree.
 
 Requirements: PHP 8.0 or newer with the `pdo_mysql`, `mbstring` and `gd` extensions (all on by default in XAMPP and InfinityFree), and MySQL or MariaDB.
 
@@ -31,7 +31,7 @@ The QR scanner on the check-in page needs camera access, which browsers only all
 
 ## 2. Deploy to InfinityFree
 
-1. Create a hosting account and a website in the InfinityFree client area. Turn on the free SSL certificate for the domain (needed for the camera scanner).
+1. Create a hosting account and a website in the InfinityFree client area. Turn on the free SSL certificate for the domain (needed for the camera scanner), and wait until `https://your-domain/` loads before uploading. The site's `.htaccess` sends every `http://` visit to `https://`, so it is unreachable until the certificate is active.
 2. In the control panel, open **MySQL Databases** and create a database. Note the **MySQL host name**, **database name**, **user name** and **password** shown there. They are different from localhost.
 3. Open **phpMyAdmin** from the control panel, select the new database, and import `database/explicit_events_hub.sql` from the **Import** tab.
 4. On your computer, prepare `htdocs/config/config.php` from `config.example.php`:
@@ -46,6 +46,7 @@ The QR scanner on the check-in page needs camera access, which browsers only all
 
 - `https://your-domain/config/config.php` and `https://your-domain/includes/` must show the 403 page.
 - `https://your-domain/uploads/banners/` must not list files.
+- `http://your-domain/` must redirect to `https://your-domain/`.
 - Log in as the super admin and change the demo passwords, or delete the demo accounts, before real students use the site.
 
 ---

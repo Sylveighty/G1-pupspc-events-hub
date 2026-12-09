@@ -1,4 +1,4 @@
-# EXPLICIT Events Hub: Project Requirements and Build Plan
+# PUPSPC Events Hub: Project Requirements and Build Plan
 
 > **For Claude Code:** This file is the single source of truth for the project. Build it **one stage at a time** (Section 9). At the end of each stage, stop, summarize what was built, list how to test it, and wait for confirmation before starting the next stage. Do not skip ahead, and do not add features outside this file without asking.
 
@@ -8,7 +8,7 @@
 
 | Item | Value |
 |---|---|
-| Working name | **EXPLICIT Events Hub** (stored as `APP_NAME` in config so it can be renamed) |
+| Working name | **PUPSPC Events Hub** (stored as `APP_NAME` in config so it can be renamed) |
 | Host organization | **EXPLICIT**, the BSIT student organization of PUP |
 | Type | Event management and registration website for student organizations, launched with one org and designed to support more |
 | Purpose | Let student orgs publish events, take online registrations, check attendees in with QR tickets, and issue e-certificates |

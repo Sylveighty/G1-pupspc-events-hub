@@ -1,4 +1,4 @@
--- PUPSPC Event Hub: database schema
+-- PUPSPC Events Hub: database schema
 --
 -- Import order: schema.sql, then seed.sql.
 -- In phpMyAdmin, select (or create) the database first, then use the Import tab.

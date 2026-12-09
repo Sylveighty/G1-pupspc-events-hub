@@ -27,7 +27,8 @@ htdocs/
   assets/vendor/                   qrcode.js and html5-qrcode (do not edit)
   assets/fonts/                    Manrope variable font (woff2) and its OFL licence
   assets/img/                      logo.png (full lockup), logo-mark.png (header mark),
-                                   favicon.png, apple-touch-icon.png, art-workshop.webp and
+                                   favicon.ico, favicon-32.png, apple-touch-icon.png,
+                                   art-workshop.webp and
                                    art-seminar.webp (fallback event banners by category)
 ```
 
@@ -45,7 +46,7 @@ Layout helpers in `includes/helpers.php`:
 
 | Helper | Returns |
 |---|---|
-| `brand_lines()` | `APP_NAME` split at its first space, for the two header lines (`PUPSPC` / `Event Hub`) |
+| `brand_lines()` | `APP_NAME` split at its first space, for the two header lines (`PUPSPC` / `Events Hub`) |
 | `brand_logo($org)` | the home org's uploaded logo, else `assets/img/logo-mark.png` |
 | `event_image($event)` | the event banner, else `art-seminar.webp` for seminar categories and `art-workshop.webp` for the rest |
 

@@ -30,13 +30,13 @@ require __DIR__ . '/includes/header.php';
                             <?php endif; ?>
                             <div>
                                 <span class="eyebrow"><?= $o['course_college'] ? e($o['course_college']) : 'Student organization' ?></span>
-                                <h3><a href="<?= e(url('org.php?slug=' . $o['slug'])) ?>"><?= e($o['acronym']) ?></a></h3>
+                                <h3><a href="<?= e(url('org.php?slug=' . rawurlencode($o['slug']))) ?>"><?= e($o['acronym']) ?></a></h3>
                             </div>
                         </div>
                         <p class="muted"><?= e($o['full_name']) ?></p>
                         <div class="event-card-foot">
                             <span class="badge badge-open"><?= e($o['upcoming_count']) ?> upcoming event<?= (int) $o['upcoming_count'] === 1 ? '' : 's' ?></span>
-                            <a class="btn btn-sm" href="<?= e(url('org.php?slug=' . $o['slug'])) ?>" aria-label="View <?= e($o['acronym']) ?>">View profile</a>
+                            <a class="btn btn-sm" href="<?= e(url('org.php?slug=' . rawurlencode($o['slug']))) ?>" aria-label="View <?= e($o['acronym']) ?>">View profile</a>
                         </div>
                     </li>
                 <?php endforeach; ?>

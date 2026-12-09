@@ -1,4 +1,4 @@
-# PUPSPC Event Hub: Entity Relationship Diagram
+# PUPSPC Events Hub: Entity Relationship Diagram
 
 Database: `explicit_events_hub` (on the host, the name it assigns). All tables use InnoDB and utf8mb4.
 

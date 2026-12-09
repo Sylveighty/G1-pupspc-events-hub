@@ -17,7 +17,7 @@ require __DIR__ . '/includes/header.php';
     <div class="container">
         <div class="panel prose">
             <?php if (empty($siteOrg['logo_path'])): ?>
-                <img class="about-logo" src="<?= e(url('assets/img/logo.png')) ?>" alt="<?= e(APP_NAME) ?> logo, <?= e(APP_CAMPUS) ?>" width="622" height="560">
+                <img class="about-logo" src="<?= e(url('assets/img/logo.png')) ?>" alt="<?= e(APP_NAME) ?> logo, <?= e(APP_CAMPUS) ?>" width="551" height="594">
             <?php else: ?>
                 <img class="about-logo" src="<?= e(url($siteOrg['logo_path'])) ?>" alt="<?= e($siteOrg['acronym']) ?> logo">
             <?php endif; ?>
