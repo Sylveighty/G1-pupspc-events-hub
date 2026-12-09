@@ -14,15 +14,19 @@ if (is_logged_in()) {
     $stmt->execute([(int) $event['id'], (int) current_user()['id']]);
     $registration = $stmt->fetch() ?: null;
 }
-$hasActiveRegistration = $registration && in_array($registration['status'], ['pending', 'approved'], true);
+$hasActiveRegistration = $registration && in_array($registration['status'], ['pending', 'approved', 'waitlisted'], true);
 $blockReason = registration_block_reason($event);
+$canJoinWaitlist = $blockReason !== null && waitlist_open($event);
+$waitlistPlace = $registration && $registration['status'] === 'waitlisted'
+    ? waitlist_position((int) $event['id'], (int) $registration['id'])
+    : 0;
 $slotsLeft = slots_left($event);
 $start = strtotime($event['start_at']);
 $end = strtotime($event['end_at']);
 $sameDay = date('Y-m-d', $start) === date('Y-m-d', $end);
 $whenText = date('j F Y', $start) . ' · ' . date('g:i A', $start) . ' to ' . ($sameDay ? date('g:i A', $end) : date('j M Y, g:i A', $end));
 
-$statusLabels = ['pending' => 'Awaiting approval', 'approved' => 'Approved', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled'];
+$statusLabels = ['pending' => 'Awaiting approval', 'approved' => 'Approved', 'waitlisted' => 'Waitlisted', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled'];
 $viewer = current_user();
 
 $pageTitle = $event['title'];
@@ -54,6 +58,9 @@ require __DIR__ . '/includes/header.php';
                     <?php endif; ?>
                 </p>
                 <p>Hosted by <a href="<?= e(url('org.php?slug=' . rawurlencode($event['org_slug']))) ?>"><?= e($event['org_name']) ?></a></p>
+                <?php if ($event['status'] === 'published' && $end > time()): ?>
+                    <p><a class="btn btn-sm btn-outline" href="<?= e(url('event-calendar.php?id=' . $event['id'])) ?>" download>Add to calendar</a></p>
+                <?php endif; ?>
             </div>
             <div class="event-hero-art">
                 <img src="<?= e(url(event_image($event))) ?>" alt="<?= $event['banner_path'] ? 'Banner for ' . e($event['title']) : '' ?>" width="1200" height="900">
@@ -93,7 +100,7 @@ require __DIR__ . '/includes/header.php';
 
             <aside class="register-panel" aria-labelledby="register-heading">
                 <?php if ($registration && ($hasActiveRegistration || $registration['checked_in_at'])): ?>
-                    <h2 id="register-heading">You are on the list</h2>
+                    <h2 id="register-heading"><?= $waitlistPlace > 0 ? 'You are on the waitlist' : 'You are on the list' ?></h2>
                     <p>
                         <?php if ($registration['checked_in_at']): ?>
                             <span class="badge badge-attended">Attended</span>
@@ -105,6 +112,9 @@ require __DIR__ . '/includes/header.php';
                         <p><a class="btn btn-primary btn-block" href="<?= e(url('ticket.php?id=' . $registration['id'])) ?>">Open QR ticket</a></p>
                     <?php elseif ($registration['status'] === 'pending'): ?>
                         <p class="muted">An officer will review your registration. Your ticket unlocks after approval.</p>
+                    <?php elseif ($waitlistPlace > 0): ?>
+                        <p><strong>Number <?= e($waitlistPlace) ?> in line.</strong></p>
+                        <p class="muted">If a slot opens before the event starts, the first person in line moves up automatically. Check My registrations for updates.</p>
                     <?php endif; ?>
                     <p class="small"><a href="<?= e(url('my-registrations.php')) ?>">Go to My registrations</a></p>
                 <?php else: ?>
@@ -116,7 +126,18 @@ require __DIR__ . '/includes/header.php';
                     <?php endif; ?>
                     <p class="muted">Registration closes<br><span class="text-body"><?= e(date('j F Y \a\t g:i A', strtotime($event['registration_deadline']))) ?></span></p>
 
-                    <?php if ($blockReason !== null): ?>
+                    <?php if ($canJoinWaitlist && !is_logged_in()): ?>
+                        <p><strong>This event is full.</strong> You can still join the waitlist.</p>
+                        <p><a class="btn btn-primary btn-block" href="<?= e(url('login.php?next=' . rawurlencode('event.php?id=' . $event['id']))) ?>">Sign in to join the waitlist</a></p>
+                    <?php elseif ($canJoinWaitlist): ?>
+                        <p><strong>This event is full.</strong> Join the waitlist and you move up automatically if someone cancels before the event.</p>
+                        <form method="post" action="<?= e(url('actions/register-event.php')) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="event_id" value="<?= e($event['id']) ?>">
+                            <input type="hidden" name="waitlist" value="1">
+                            <button class="btn btn-primary" type="submit">Join the waitlist</button>
+                        </form>
+                    <?php elseif ($blockReason !== null): ?>
                         <p><button class="btn" type="button" disabled>Registration unavailable</button></p>
                         <p><strong><?= e($blockReason) ?></strong></p>
                     <?php elseif (!is_logged_in()): ?>

@@ -73,6 +73,7 @@ $signedInStudent = is_logged_in() ? current_user() : null;
         </div>
         <button class="btn btn-primary" type="submit">Sign in to the officer panel</button>
     </form>
+    <p class="small muted auth-hint">Forgot your password? Ask a site administrator to reset it from the Users page.</p>
     <p class="auth-alt">Students sign in on the <a href="<?= e(url('login.php')) ?>">main site</a>.</p>
   </div>
 </main>

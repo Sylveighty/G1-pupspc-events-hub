@@ -60,6 +60,8 @@ require __DIR__ . '/includes/header.php';
             <button class="btn btn-primary" type="submit">Sign in</button>
         </form>
 
+        <p class="small muted auth-hint">Forgot your password? Ask a site administrator to reset it. You will get a temporary password to sign in with, which you can then change on your profile.</p>
+
         <p class="auth-alt">No account yet? <a href="<?= e(url('register.php')) ?>">Create one</a>. Officers sign in on the <a href="<?= e(url('admin/login.php')) ?>">officer login</a>.</p>
     </div>
 </div>

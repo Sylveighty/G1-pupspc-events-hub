@@ -5,6 +5,7 @@ $upcomingEvents = find_public_events(['when' => 'upcoming'], 4);
 $featured = $upcomingEvents[0] ?? null;
 $categories = db()->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
 $showOrgBadge = active_org_count() > 1;
+$announcements = public_announcements(HOME_ANNOUNCEMENT_LIMIT);
 
 $pageTitle = '';
 $activeNav = 'home';
@@ -59,6 +60,15 @@ $orgAcronym = $siteOrg['acronym'] ?? APP_NAME;
         </div>
     </div>
 </section>
+
+<?php if ($announcements): ?>
+    <section class="section-tight" aria-labelledby="announcements-heading">
+        <div class="container">
+            <h2 id="announcements-heading">Announcements</h2>
+            <?php require APP_ROOT . '/includes/announcement_list.php'; ?>
+        </div>
+    </section>
+<?php endif; ?>
 
 <section class="section band">
     <div class="container">

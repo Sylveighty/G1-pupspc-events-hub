@@ -178,3 +178,21 @@ INSERT INTO certificates (id, registration_id, certificate_no, issued_at) VALUES
 (4, 17, CONCAT('EXPLICIT-', YEAR(CURDATE() - INTERVAL 28 DAY), '-000004'), TIMESTAMP(CURDATE() - INTERVAL 28 DAY, '10:00:00')),
 (5, 18, CONCAT('EXPLICIT-', YEAR(CURDATE() - INTERVAL 28 DAY), '-000005'), TIMESTAMP(CURDATE() - INTERVAL 28 DAY, '10:00:00')),
 (6, 20, CONCAT('EXPLICIT-', YEAR(CURDATE() - INTERVAL 28 DAY), '-000006'), TIMESTAMP(CURDATE() - INTERVAL 28 DAY, '10:00:00'));
+
+-- ---------------------------------------------------------------------------
+-- Announcements (Section 5.9): one site-wide, one per org, one hidden.
+-- The ARMS one appears once ARMS is switched on.
+-- ---------------------------------------------------------------------------
+INSERT INTO announcements (id, organization_id, title, body, is_visible, created_by, created_at) VALUES
+(1, NULL, 'Welcome to the PUPSPC Events Hub',
+ 'Browse upcoming events, register with your student account and keep your QR tickets in one place. Certificates appear in My registrations after you attend.',
+ 1, 1, NOW() - INTERVAL 10 DAY),
+(2, 1, 'Bring your laptop to the next workshop',
+ 'Participants of the next EXPLICIT hands-on workshop should bring a charged laptop. Power outlets in the lab are limited.',
+ 1, 1, NOW() - INTERVAL 2 DAY),
+(3, 2, 'ARMS general assembly',
+ 'Placeholder announcement for ARMS. It is shown on the site once ARMS is active.',
+ 1, 3, NOW() - INTERVAL 1 DAY),
+(4, 1, 'Draft: venue change notice',
+ 'Hidden example. Officers can prepare an announcement and show it later.',
+ 0, 1, NOW() - INTERVAL 1 DAY);

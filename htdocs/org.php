@@ -21,6 +21,7 @@ $upcoming = find_public_events(['org_id' => (int) $org['id'], 'when' => 'upcomin
 $past = find_public_events(['org_id' => (int) $org['id'], 'when' => 'past'], ORG_PAST_EVENTS_SHOWN);
 $pastTotal = count_public_events(['org_id' => (int) $org['id'], 'when' => 'past']);
 $showOrgBadge = false;
+$announcements = public_announcements(HOME_ANNOUNCEMENT_LIMIT, (int) $org['id']);
 
 $pageTitle = $org['acronym'];
 $activeNav = 'organizations';
@@ -40,6 +41,15 @@ require __DIR__ . '/includes/header.php';
         <?php endif; ?>
     </div>
 </section>
+
+<?php if ($announcements): ?>
+    <section class="section-tight" aria-labelledby="announcements-heading">
+        <div class="container">
+            <h2 id="announcements-heading">Announcements</h2>
+            <?php require APP_ROOT . '/includes/announcement_list.php'; ?>
+        </div>
+    </section>
+<?php endif; ?>
 
 <section class="section band">
     <div class="container">

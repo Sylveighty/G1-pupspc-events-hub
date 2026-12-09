@@ -26,6 +26,7 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS login_throttle;
 DROP TABLE IF EXISTS announcements;
 DROP TABLE IF EXISTS certificates;
 DROP TABLE IF EXISTS registrations;
@@ -135,11 +136,12 @@ CREATE TABLE events (
 
 -- One row per user per event. A cancelled registration is reactivated rather than duplicated.
 -- "Attended" is not a status: it means checked_in_at is set.
+-- "waitlisted" does not take a slot; the earliest one moves up when a slot opens.
 CREATE TABLE registrations (
     id            INT         NOT NULL AUTO_INCREMENT,
     event_id      INT         NOT NULL,
     user_id       INT         NOT NULL,
-    status        ENUM('pending','approved','rejected','cancelled') NOT NULL,
+    status        ENUM('pending','approved','rejected','cancelled','waitlisted') NOT NULL,
     ticket_code   VARCHAR(12) NOT NULL,
     registered_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     checked_in_at DATETIME    NULL,
@@ -166,18 +168,35 @@ CREATE TABLE certificates (
         REFERENCES registrations (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Optional feature (Section 5.9).
+-- Section 5.9. organization_id NULL means a site-wide announcement (super admins only).
 CREATE TABLE announcements (
-    id         INT          NOT NULL AUTO_INCREMENT,
-    title      VARCHAR(150) NOT NULL,
-    body       TEXT         NOT NULL,
-    is_visible TINYINT(1)   NOT NULL DEFAULT 1,
-    created_by INT          NULL,
-    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id              INT          NOT NULL AUTO_INCREMENT,
+    organization_id INT          NULL,
+    title           VARCHAR(150) NOT NULL,
+    body            TEXT         NOT NULL,
+    is_visible      TINYINT(1)   NOT NULL DEFAULT 1,
+    created_by      INT          NULL,
+    created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
+    KEY idx_announcements_visible_created (is_visible, created_at),
+    KEY idx_announcements_organization (organization_id),
     KEY idx_announcements_created_by (created_by),
+    CONSTRAINT fk_announcements_organization FOREIGN KEY (organization_id)
+        REFERENCES organizations (id) ON DELETE CASCADE,
     CONSTRAINT fk_announcements_created_by FOREIGN KEY (created_by)
         REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Failed login counter per account (or per typed identifier when no account matches).
+-- key_hash is sha256 of "u:<user id>" or "i:<identifier>", so no identifier is stored in plain text.
+CREATE TABLE login_throttle (
+    key_hash        CHAR(64)  NOT NULL,
+    failures        SMALLINT  NOT NULL DEFAULT 0,
+    locked_until    DATETIME  NULL,
+    last_failure_at DATETIME  NOT NULL,
+    PRIMARY KEY (key_hash),
+    KEY idx_login_throttle_last_failure (last_failure_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
@@ -364,3 +383,21 @@ INSERT INTO certificates (id, registration_id, certificate_no, issued_at) VALUES
 (4, 17, CONCAT('EXPLICIT-', YEAR(CURDATE() - INTERVAL 28 DAY), '-000004'), TIMESTAMP(CURDATE() - INTERVAL 28 DAY, '10:00:00')),
 (5, 18, CONCAT('EXPLICIT-', YEAR(CURDATE() - INTERVAL 28 DAY), '-000005'), TIMESTAMP(CURDATE() - INTERVAL 28 DAY, '10:00:00')),
 (6, 20, CONCAT('EXPLICIT-', YEAR(CURDATE() - INTERVAL 28 DAY), '-000006'), TIMESTAMP(CURDATE() - INTERVAL 28 DAY, '10:00:00'));
+
+-- ---------------------------------------------------------------------------
+-- Announcements (Section 5.9): one site-wide, one per org, one hidden.
+-- The ARMS one appears once ARMS is switched on.
+-- ---------------------------------------------------------------------------
+INSERT INTO announcements (id, organization_id, title, body, is_visible, created_by, created_at) VALUES
+(1, NULL, 'Welcome to the PUPSPC Events Hub',
+ 'Browse upcoming events, register with your student account and keep your QR tickets in one place. Certificates appear in My registrations after you attend.',
+ 1, 1, NOW() - INTERVAL 10 DAY),
+(2, 1, 'Bring your laptop to the next workshop',
+ 'Participants of the next EXPLICIT hands-on workshop should bring a charged laptop. Power outlets in the lab are limited.',
+ 1, 1, NOW() - INTERVAL 2 DAY),
+(3, 2, 'ARMS general assembly',
+ 'Placeholder announcement for ARMS. It is shown on the site once ARMS is active.',
+ 1, 3, NOW() - INTERVAL 1 DAY),
+(4, 1, 'Draft: venue change notice',
+ 'Hidden example. Officers can prepare an announcement and show it later.',
+ 0, 1, NOW() - INTERVAL 1 DAY);

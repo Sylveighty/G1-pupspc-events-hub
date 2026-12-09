@@ -20,18 +20,38 @@ if (!$registration) {
 if (!can_cancel_registration($registration)) {
     flash('error', strtotime($registration['start_at']) <= time()
         ? 'This event has already started, so the registration can no longer be cancelled.'
-        : 'Only pending or approved registrations can be cancelled.');
+        : 'Only pending, approved or waitlisted registrations can be cancelled.');
     redirect('my-registrations.php');
 }
 
-// The status condition guards against a double submit or an admin change in between.
-$stmt = db()->prepare(
-    "UPDATE registrations SET status = 'cancelled'
-     WHERE id = ? AND user_id = ? AND status IN ('pending', 'approved') AND checked_in_at IS NULL"
-);
-$stmt->execute([(int) $registration['id'], (int) $user['id']]);
+// Lock the event row so the freed slot goes to the waitlist in the same step.
+$pdo = db();
+$pdo->beginTransaction();
+try {
+    $pdo->prepare('SELECT id FROM events WHERE id = ? FOR UPDATE')->execute([(int) $registration['event_id']]);
+    // The status condition guards against a double submit or an admin change in between.
+    $stmt = $pdo->prepare(
+        "UPDATE registrations SET status = 'cancelled'
+         WHERE id = ? AND user_id = ? AND status IN ('pending', 'approved', 'waitlisted') AND checked_in_at IS NULL"
+    );
+    $stmt->execute([(int) $registration['id'], (int) $user['id']]);
+    $cancelled = $stmt->rowCount() === 1;
+    if ($cancelled && $registration['status'] !== 'waitlisted') {
+        promote_waitlist($pdo, (int) $registration['event_id']);
+    }
+    $pdo->commit();
+} catch (Throwable $ex) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    throw $ex;
+}
 
-flash('success', $stmt->rowCount() === 1
-    ? 'Your registration for "' . $registration['title'] . '" has been cancelled.'
-    : 'This registration was already cancelled.');
+if (!$cancelled) {
+    flash('success', 'This registration was already cancelled.');
+} elseif ($registration['status'] === 'waitlisted') {
+    flash('success', 'You left the waitlist for "' . $registration['title'] . '".');
+} else {
+    flash('success', 'Your registration for "' . $registration['title'] . '" has been cancelled.');
+}
 redirect('my-registrations.php');

@@ -51,6 +51,7 @@ require APP_ROOT . '/includes/validation.php';
 require APP_ROOT . '/includes/events.php';
 require APP_ROOT . '/includes/admin_tools.php';
 require APP_ROOT . '/includes/certificates.php';
+require APP_ROOT . '/includes/announcements.php';
 
 // Session with hardened cookie settings.
 ini_set('session.use_strict_mode', '1');

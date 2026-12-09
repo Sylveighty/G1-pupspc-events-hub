@@ -3,7 +3,7 @@
  * Admin layout, top half. Set before including:
  *   $pageTitle  page heading and browser tab title
  *   $adminNav   'dashboard', 'events', 'registrations', 'checkin', 'certificates',
- *               'organizations', 'categories', 'venues', 'users'
+ *               'announcements', 'organizations', 'categories', 'venues', 'users'
  *
  * The nav only decides which links to show. Each admin page must still call
  * its own guard (require_admin() / require_super_admin()).
@@ -19,6 +19,7 @@ $adminLinks = [
     'registrations' => ['Registrations', 'admin/registrations.php'],
     'checkin'       => ['Check in', 'admin/checkin.php'],
     'certificates'  => ['Certificates', 'admin/certificates.php'],
+    'announcements' => ['Announcements', 'admin/announcements/index.php'],
 ];
 $superLinks = $adminRole === 'super_admin' ? [
     'organizations' => ['Organizations', 'admin/organizations/index.php'],

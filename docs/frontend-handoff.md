@@ -105,7 +105,7 @@ The current stylesheet styles these. Rename them if you like, but update the PHP
 | `hero`, `stage`, `stage-art`, `stage-card`, `poster`, `steps`, `cta` | home page |
 | `chips`, `chip` | category and tab pills (current one has `is-active` or `aria-current`) |
 | `event-hero`, `event-body`, `register-panel`, `dialog` | event details and the register confirmation |
-| `auth`, `auth-card`, `auth-logo`, `auth-alt` | login, register, password and error cards |
+| `auth`, `auth-card`, `auth-logo`, `auth-alt`, `auth-hint` | login, register, password and error cards |
 | `reg-list`, `reg-card` | My registrations |
 | `ticket-page` | ticket layout around `.ticket` |
 | `checkin-grid`, `scanner`, `checkin-count` | admin check-in |
@@ -113,13 +113,15 @@ The current stylesheet styles these. Rename them if you like, but update the PHP
 | `form`, `form-group`, `input`, `select`, `textarea`, `check`, `form-hint`, `form-actions`, `filter-bar`, `inline-form` | forms |
 | `is-invalid`, `field-error`, `required` | validation state (printed by the form helpers) |
 | `alert alert-success / -error / -info / -warning` | flash and page messages |
-| `badge badge-{status}` | status labels: `pending`, `approved`, `rejected`, `cancelled`, `attended`, `draft`, `published`, `completed`, `full`, `closed`, `org` |
+| `badge badge-{status}` | status labels: `pending`, `approved`, `waitlisted`, `rejected`, `cancelled`, `attended`, `draft`, `published`, `completed`, `full`, `closed`, `org` |
 | `table-wrap`, `table`, `num`, `actions`, `nowrap` | data tables (`table-wrap` scrolls sideways on phones) |
 | `pagination`, `is-disabled` | page links from `pagination_links()` (current page has `aria-current="page"`) |
 | `event-list`, `event-list-3`, `event-card`, `event-media`, `date-chip`, `event-meta`, `event-card-foot` | event lists and cards (`event-list-3` goes to 3 columns at 1200px) |
 | `detail-list` | label/value `<dl>` lists |
 | `empty-state` | "nothing here yet" boxes |
 | `stats`, `stat` | dashboard numbers |
+| `bar-chart`, `bar-item`, `bar`, `bar-value`, `bar-label`, `chart-table` | dashboard "Registrations per month" chart (plain HTML and CSS, with a table view) |
+| `announcement-list`, `announcement`, `announcement-meta` | announcements on the home and org pages |
 | `ticket`, `qr-box`, `ticket-code` | ticket page |
 | `muted`, `small`, `mono`, `cluster`, `text-body`, `h3-size`, `visually-hidden`, `skip-link` | small helpers |
 
@@ -133,7 +135,8 @@ Status badge names come straight from the database values, so a status is always
 |---|---|---|
 | `index.php` | everyone | hero, the next event as a poster, up to 4 upcoming events |
 | `events.php` | everyone | search, filters (org filter only with 2+ active orgs), 9 per page |
-| `event.php?id=` | everyone | details and the register button in all its states |
+| `event.php?id=` | everyone | details and the register button in all its states, including "Join the waitlist" when full |
+| `event-calendar.php?id=` | everyone | "Add to calendar" `.ics` download |
 | `organizations.php`, `org.php?slug=` | everyone | Organizations nav link only shows with 2+ active orgs |
 | `about.php` | everyone | static text |
 | `login.php`, `register.php`, `logout.php` | guests / users | |
@@ -143,9 +146,10 @@ Status badge names come straight from the database values, so a status is always
 | `admin/events/` | admins | list, create, edit, delete |
 | `admin/registrations.php`, `checkin.php`, `certificates.php` | admins | without `?event_id=` they show an event picker |
 | `admin/export.php?event_id=` | admins | CSV download |
+| `admin/announcements/` | admins | list, create, edit, delete (org admins: own orgs only) |
 | `admin/organizations/`, `categories/`, `venues/`, `users/` | super admins | |
 
-The certificate PDF layout is drawn in PHP (`includes/certificates.php`, function `output_certificate_pdf()`), not HTML. Change positions and fonts there if the design needs it; the built-in fonts are Helvetica and Times.
+The certificate PDF layout is drawn in PHP (`includes/certificates.php`, function `output_certificate_pdf()`), not HTML. Change positions and fonts there if the design needs it; the built-in fonts are Helvetica, Times and Courier.
 
 ---
 

@@ -13,9 +13,11 @@ if (!$ticket) {
     abort(404, 'That ticket does not exist.');
 }
 if ($ticket['status'] !== 'approved' || $ticket['event_status'] === 'cancelled') {
-    flash('info', $ticket['status'] === 'pending'
-        ? 'Your ticket for "' . $ticket['title'] . '" appears once an officer approves your registration.'
-        : 'There is no ticket for "' . $ticket['title'] . '" because the registration or event is not active.');
+    flash('info', match ($ticket['status']) {
+        'pending'    => 'Your ticket for "' . $ticket['title'] . '" appears once an officer approves your registration.',
+        'waitlisted' => 'You are on the waitlist for "' . $ticket['title'] . '". Your ticket appears if a slot opens for you.',
+        default      => 'There is no ticket for "' . $ticket['title'] . '" because the registration or event is not active.',
+    });
     redirect('my-registrations.php');
 }
 
@@ -35,6 +37,9 @@ require __DIR__ . '/includes/header.php';
             <p class="cluster">
                 <a class="btn" href="<?= e(url('my-registrations.php')) ?>">My registrations</a>
                 <button class="btn btn-primary js-only" type="button" data-print>Print ticket</button>
+                <?php if ($end > time()): ?>
+                    <a class="btn" href="<?= e(url('event-calendar.php?id=' . $ticket['event_id'])) ?>" download>Add to calendar</a>
+                <?php endif; ?>
             </p>
         </div>
 

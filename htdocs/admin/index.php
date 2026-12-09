@@ -48,7 +48,26 @@ $stmt = db()->prepare(
 $stmt->execute($scopeParams);
 $recent = $stmt->fetchAll();
 
-$orgChoices = $isSuper ? db()->query('SELECT id, acronym FROM organizations ORDER BY acronym')->fetchAll() : [];
+// Registrations per month for the last CHART_MONTHS months (any status), oldest first.
+const CHART_MONTHS = 6;
+$firstMonth = new DateTimeImmutable('first day of this month 00:00');
+$firstMonth = $firstMonth->modify('-' . (CHART_MONTHS - 1) . ' months');
+$stmt = db()->prepare(
+    "SELECT DATE_FORMAT(r.registered_at, '%Y-%m') AS month, COUNT(*) AS total
+     FROM registrations r JOIN events ev ON ev.id = r.event_id
+     WHERE $scope AND r.registered_at >= ?
+     GROUP BY month"
+);
+$stmt->execute([...$scopeParams, $firstMonth->format('Y-m-d H:i:s')]);
+$monthTotals = array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+$chart = [];
+for ($i = 0; $i < CHART_MONTHS; $i++) {
+    $month = $firstMonth->modify('+' . $i . ' months');
+    $chart[] = ['label' => $month->format('M'), 'long' => $month->format('F Y'), 'total' => $monthTotals[$month->format('Y-m')] ?? 0];
+}
+$chartMax = max(1, ...array_column($chart, 'total'));
+
+$orgChoices = $isSuper ?db()->query('SELECT id, acronym FROM organizations ORDER BY acronym')->fetchAll() : [];
 
 $pageTitle = 'Dashboard';
 $adminNav = 'dashboard';
@@ -83,6 +102,34 @@ require __DIR__ . '/../includes/admin_header.php';
 <?php if ($stats['Pending registrations'] > 0): ?>
     <p><a class="btn btn-primary" href="<?= e(url('admin/registrations.php')) ?>">Review pending registrations</a></p>
 <?php endif; ?>
+
+<section class="panel" aria-labelledby="chart-heading">
+    <h2 id="chart-heading">Registrations per month</h2>
+    <p class="small muted">New sign-ups in the last <?= e(CHART_MONTHS) ?> months, any status. Hover over or tab to a bar to see its number.</p>
+    <ol class="bar-chart">
+        <?php foreach ($chart as $i => $m):
+            $isLatest = $i === count($chart) - 1; ?>
+            <li class="bar-item<?= $isLatest ? ' is-latest' : '' ?>" tabindex="0">
+                <span class="bar-value"><?= e(number_format($m['total'])) ?><span class="visually-hidden"> registrations in <?= e($m['long']) ?></span></span>
+                <span class="bar" style="height: <?= e(round($m['total'] / $chartMax * 100, 1)) ?>%" aria-hidden="true"></span>
+                <span class="bar-label" aria-hidden="true"><?= e($m['label']) ?></span>
+            </li>
+        <?php endforeach; ?>
+    </ol>
+    <details class="chart-table">
+        <summary>Show as table</summary>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th scope="col">Month</th><th scope="col" class="num">Registrations</th></tr></thead>
+                <tbody>
+                    <?php foreach ($chart as $m): ?>
+                        <tr><td><?= e($m['long']) ?></td><td class="num"><?= e(number_format($m['total'])) ?></td></tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </details>
+</section>
 
 <section class="panel">
     <h2>Next 5 upcoming events</h2>

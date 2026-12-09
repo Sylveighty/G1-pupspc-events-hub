@@ -547,3 +547,15 @@ Run this on localhost after Stage 10 and again on the live URL after deployment.
 - Separate subdomains, themes or databases per organization (all orgs share one site and one database)
 - Org membership rosters and dues (any PUP student can register for any open event)
 - Native mobile app
+
+---
+
+## 13. Additions After the Build Plan
+
+Added after Stage 13, with the project owner's approval. They follow the same rules as the rest of this file (prepared statements, `e()`, CSRF, guards, org scoping).
+
+- **Announcements (Section 5.9) are built.** Admins post, edit, hide and delete them at `/admin/announcements/`. Each one belongs to an organization, or to none (site-wide, super admins only). Org admins manage only their own organizations' announcements. The home page shows the 3 newest visible ones; an org's profile page shows its own.
+- **Dashboard chart (Section 5.2) is built** as plain HTML and CSS instead of Chart.js, so no library or CDN is added: registrations per month for the last 6 months, scoped like the other dashboard numbers, with a table view.
+- **Waitlist.** When an event is full (and still published, before its deadline and start), a logged-in student can join its waitlist (`registrations.status = 'waitlisted'`). A waitlisted registration does not take a slot and has no usable ticket. When a slot opens (a student cancels, an admin rejects, cancels or deletes a registration, or the capacity is raised), the earliest waitlisted registration becomes `pending` or `approved` (as in Section 4.4) inside the same transaction that locks the event row. Students see their place in line and can leave the waitlist. A plain "Register" click on a full event is still refused (Section 4.4), with a hint to join the waitlist.
+- **Add to calendar.** `event-calendar.php?id=` returns the event as an `.ics` file with a 1 hour reminder, linked from the event page and the ticket. No email or cron is involved.
+- **Login lockout per account.** On top of the per-session limit, failed logins are counted in `login_throttle` per account (or per typed identifier when no account matches), so clearing cookies does not reset it. 5 failures lock for 5 minutes. A super admin's password reset clears the lock. Both login pages tell users to ask a site administrator when they forget their password.

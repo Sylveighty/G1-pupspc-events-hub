@@ -17,6 +17,8 @@ if ((int) $target['id'] === (int) $actor['id']) {
 $password = temporary_password();
 db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
     ->execute([password_hash($password, PASSWORD_DEFAULT), (int) $target['id']]);
+// A student locked out by failed attempts can use the new password right away.
+login_throttle_clear_user((int) $target['id']);
 $_SESSION['_temp_password'] = ['user_id' => (int) $target['id'], 'password' => $password];
 
 redirect('admin/users/view.php?id=' . $target['id']);

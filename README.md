@@ -19,13 +19,20 @@ Event management and registration website for student organizations at PUP San P
 
 ## Status
 
-**Backend:** all build stages in REQUIREMENTS.md Section 9 are implemented, including the multi-organization extension (Stage 13). The optional announcements feature (Section 5.9) and the dashboard chart are not built. The audit in [docs/AUDIT-REPORT.md](docs/AUDIT-REPORT.md) passed 124 of 130 checklist items, and every functional item in Stages 1 to 13 works.
+**Backend:** all build stages in REQUIREMENTS.md Section 9 are implemented, including the multi-organization extension (Stage 13). The audit in [docs/AUDIT-REPORT.md](docs/AUDIT-REPORT.md) passed 124 of 130 checklist items, and every functional item in Stages 1 to 13 works.
+
+**Added after the build plan** (REQUIREMENTS.md Section 13):
+
+- Announcements on the home and org pages, managed by officers for their own organizations
+- A registrations-per-month chart on the officer dashboard
+- A waitlist for full events: the first person in line moves up automatically when a slot opens
+- "Add to calendar" (`.ics`) on event pages and tickets
+- Login lockout per account (not just per browser session), cleared by an admin password reset
 
 **Frontend:** the Figma design is applied across the public pages, auth screens, tickets and the officer panel. That includes the Manrope type scale and maroon/plum palette, the PUPSPC Events Hub logo and icons, a mobile menu toggle for the public nav and the admin sidebar, a confirmation dialog before registering, and Upcoming / Past tabs on My registrations. A later review pass fixed admin layout issues and kept the multi-org text generic when two or more orgs are active.
 
 **Still open:**
 
-- FPDF font files are regenerated from Liberation metrics, not the official release (audit S-07). Replace `htdocs/lib/fpdf/font/` with the one from fpdf.org.
 - Test the `.htaccess` protections on Apache and delete `htdocs/test-db.php` before deploying (audit X-05, X-11).
 - The Figma QA report (7 December 2026) marks the Figma file itself as "revisions required": missing admin screens, prototype navigation and responsive variants. It reviews the design file, not this code.
 - Not deployed yet. Run the Section 10 checklist again on the live URL once it is up.
@@ -62,7 +69,7 @@ Bundled as plain files (no CDN, no package manager):
 | [FPDF](http://www.fpdf.org) 1.9 | `htdocs/lib/fpdf/` | FPDF license (permissive) |
 | [Manrope](https://github.com/googlefonts/manrope) (variable, Latin subset) | `htdocs/assets/fonts/` | SIL Open Font License 1.1 |
 
-FPDF's built-in font metric files (`htdocs/lib/fpdf/font/*.json`) were generated from the metric-compatible Liberation fonts, since the original files could not be downloaded in the build environment. They contain character widths only.
+The FPDF folder is the official 1.9 release from fpdf.org: `fpdf.php`, `license.txt` and the 14 core font files in `font/`.
 
 ## Team
 

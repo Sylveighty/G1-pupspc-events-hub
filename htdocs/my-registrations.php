@@ -8,7 +8,10 @@ $show = in_array(query_string('show'), ['upcoming', 'past'], true) ? query_strin
 $showSql = ['upcoming' => ' AND ev.start_at >= NOW()', 'past' => ' AND ev.start_at < NOW()', '' => ''][$show];
 
 $stmt = db()->prepare(
-    'SELECT r.id, r.status, r.checked_in_at, r.registered_at, c.id AS certificate_id,
+    "SELECT r.id, r.status, r.checked_in_at, r.registered_at, c.id AS certificate_id,
+            (SELECT COUNT(*) FROM registrations w
+             WHERE w.event_id = r.event_id AND w.status = 'waitlisted'
+               AND (w.registered_at < r.registered_at OR (w.registered_at = r.registered_at AND w.id <= r.id))) AS waitlist_place,
             ev.id AS event_id, ev.title, ev.start_at, ev.end_at, ev.status AS event_status,
             v.name AS venue, o.acronym
      FROM registrations r
@@ -16,13 +19,13 @@ $stmt = db()->prepare(
      JOIN venues v ON v.id = ev.venue_id
      JOIN organizations o ON o.id = ev.organization_id
      LEFT JOIN certificates c ON c.registration_id = r.id
-     WHERE r.user_id = ?' . $showSql . '
+     WHERE r.user_id = ?" . $showSql . '
      ORDER BY ev.start_at < NOW(), CASE WHEN ev.start_at >= NOW() THEN ev.start_at END ASC, ev.start_at DESC'
 );
 $stmt->execute([(int) $user['id']]);
 $registrations = $stmt->fetchAll();
 
-$statusLabels = ['pending' => 'Awaiting approval', 'approved' => 'Approved', 'rejected' => 'Not approved', 'cancelled' => 'Cancelled'];
+$statusLabels = ['pending' => 'Awaiting approval', 'approved' => 'Approved', 'waitlisted' => 'Waitlisted', 'rejected' => 'Not approved', 'cancelled' => 'Cancelled'];
 $showOrgBadge = active_org_count() > 1;
 $tabs = ['' => 'All registrations', 'upcoming' => 'Upcoming', 'past' => 'Past events'];
 
@@ -36,9 +39,13 @@ $noteFor = static function (array $reg): string {
             ? 'Attendance recorded. Your certificate has been issued.'
             : 'Attendance recorded. Your certificate appears here once officers issue it.';
     }
+    if ($reg['status'] === 'waitlisted' && strtotime($reg['start_at']) <= time()) {
+        return 'The event filled up and no slot opened for you before it started.';
+    }
     return match ($reg['status']) {
         'approved'  => 'Your registration is confirmed. Have your QR ticket ready at the venue.',
         'pending'   => 'An officer will review your registration. Your ticket unlocks after approval.',
+        'waitlisted' => 'The event is full. You are number ' . (int) $reg['waitlist_place'] . ' on the waitlist and move up automatically if a slot opens before the event.',
         'rejected'  => 'This registration was not approved.',
         'cancelled' => 'You cancelled this registration.',
         default     => '',
@@ -117,10 +124,12 @@ require __DIR__ . '/includes/header.php';
                             <?php endif; ?>
                             <?php if ($canCancel): ?>
                                 <form class="inline-form" method="post" action="<?= e(url('actions/cancel-registration.php')) ?>"
-                                      data-confirm="Cancel your registration for &quot;<?= e($reg['title']) ?>&quot;? Your slot will be given up.">
+                                      data-confirm="<?= $reg['status'] === 'waitlisted'
+                                          ? 'Leave the waitlist for &quot;' . e($reg['title']) . '&quot;?'
+                                          : 'Cancel your registration for &quot;' . e($reg['title']) . '&quot;? Your slot will be given up.' ?>">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="registration_id" value="<?= e($reg['id']) ?>">
-                                    <button class="btn btn-outline" type="submit">Cancel registration</button>
+                                    <button class="btn btn-outline" type="submit"><?= $reg['status'] === 'waitlisted' ? 'Leave waitlist' : 'Cancel registration' ?></button>
                                 </form>
                             <?php endif; ?>
                         </div>

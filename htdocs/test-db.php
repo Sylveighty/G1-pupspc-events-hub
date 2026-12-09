@@ -26,7 +26,8 @@ $counts = db()->query(
      UNION ALL SELECT 'events', COUNT(*) FROM events
      UNION ALL SELECT 'registrations', COUNT(*) FROM registrations
      UNION ALL SELECT 'certificates', COUNT(*) FROM certificates
-     UNION ALL SELECT 'announcements', COUNT(*) FROM announcements"
+     UNION ALL SELECT 'announcements', COUNT(*) FROM announcements
+     UNION ALL SELECT 'login_throttle', COUNT(*) FROM login_throttle"
 )->fetchAll();
 
 $server = db()->query('SELECT VERSION() AS version, NOW() AS now')->fetch();

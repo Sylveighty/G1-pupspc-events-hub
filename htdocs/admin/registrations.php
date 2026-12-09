@@ -81,7 +81,7 @@ require __DIR__ . '/../includes/admin_header.php';
         <?= e(format_datetime($event['start_at'])) ?>.
         Capacity <?= e($event['capacity']) ?>:
         <?= e($counts['approved']) ?> approved, <?= e($counts['pending']) ?> pending,
-        <?= e($counts['checked_in']) ?> checked in.
+        <?= e($counts['checked_in']) ?> checked in<?= $counts['waitlisted'] > 0 ? ', ' . e($counts['waitlisted']) . ' on the waitlist' : '' ?>.
     </p>
     <p class="cluster">
         <a class="btn" href="<?= e(url('admin/export.php?event_id=' . $event['id'])) ?>">Export CSV</a>
@@ -131,10 +131,13 @@ require __DIR__ . '/../includes/admin_header.php';
             </thead>
             <tbody>
                 <?php foreach ($rows as $r):
-                    $active = in_array($r['status'], ['pending', 'approved'], true);
+                    $active = in_array($r['status'], ['pending', 'approved', 'waitlisted'], true);
                     $actions = [];
                     if ($r['status'] !== 'approved') { $actions['approve'] = 'Approve'; }
-                    if ($active && !$r['checked_in_at']) { $actions['reject'] = 'Reject'; $actions['cancel'] = 'Cancel'; } ?>
+                    if ($active && !$r['checked_in_at']) {
+                        $actions['reject'] = 'Reject';
+                        $actions['cancel'] = $r['status'] === 'waitlisted' ? 'Remove from waitlist' : 'Cancel';
+                    } ?>
                     <tr>
                         <td><?= e($r['full_name']) ?></td>
                         <td class="nowrap"><?= e($r['student_no']) ?></td>
