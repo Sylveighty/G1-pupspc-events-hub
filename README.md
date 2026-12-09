@@ -15,7 +15,7 @@ Event management and registration website for student organizations at PUP San P
 - Database diagram: [docs/erd.md](docs/erd.md)
 - Audit against the requirements: [docs/AUDIT-REPORT.md](docs/AUDIT-REPORT.md)
 - Figma design QA report: [docs/FIGMA QA REPORT.docx](docs/FIGMA%20QA%20REPORT.docx)
-- Live site: _TBA_
+- Live site: https://spcevents.fwh.is (InfinityFree, demo data for the class presentation)
 
 ## Status
 
@@ -35,7 +35,7 @@ Event management and registration website for student organizations at PUP San P
 
 - Test the `.htaccess` protections on Apache and delete `htdocs/test-db.php` before deploying (audit X-05, X-11).
 - The Figma QA report (7 December 2026) marks the Figma file itself as "revisions required": missing admin screens, prototype navigation and responsive variants. It reviews the design file, not this code.
-- Not deployed yet. Run the Section 10 checklist again on the live URL once it is up.
+- Deployed on InfinityFree with the demo accounts kept for the presentation. Run the Section 10 checklist on the live URL.
 
 ## Quick start
 
