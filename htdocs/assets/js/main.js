@@ -1,6 +1,43 @@
 (function () {
     'use strict';
 
+    // Menu toggles: <button data-nav-toggle aria-controls="id">. The open class goes on the
+    // closest [data-nav-root] (admin sidebar) or on the controlled element (public nav).
+    document.querySelectorAll('[data-nav-toggle]').forEach(function (btn) {
+        var target = btn.closest('[data-nav-root]') || document.getElementById(btn.getAttribute('aria-controls'));
+        if (!target) { return; }
+        var set = function (open) {
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            target.classList.toggle('is-open', open);
+        };
+        btn.addEventListener('click', function () {
+            set(btn.getAttribute('aria-expanded') !== 'true');
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') {
+                set(false);
+                btn.focus();
+            }
+        });
+    });
+
+    // Confirmation dialog: <form data-confirm-dialog="dialog-id">. With JavaScript the
+    // dialog opens instead of submitting; its own form does the POST. Without
+    // JavaScript (or without <dialog> support) the outer form submits directly.
+    document.addEventListener('submit', function (ev) {
+        var id = ev.target.getAttribute && ev.target.getAttribute('data-confirm-dialog');
+        var dialog = id ? document.getElementById(id) : null;
+        if (dialog && typeof dialog.showModal === 'function') {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            dialog.showModal();
+        }
+    }, true);
+    document.addEventListener('click', function (ev) {
+        var closer = ev.target.closest('[data-dialog-close]');
+        if (closer) { closer.closest('dialog').close(); }
+    });
+
     // Confirmation prompt: <form data-confirm="Delete this event?"> or <a data-confirm="...">.
     document.addEventListener('submit', function (ev) {
         var form = ev.target;
@@ -60,7 +97,7 @@
                 text: box.getAttribute('data-qr'),
                 width: 200,
                 height: 200,
-                colorDark: '#1f1b1a',
+                colorDark: '#0a0a0a',
                 colorLight: '#ffffff',
                 correctLevel: window.QRCode.CorrectLevel.M
             });

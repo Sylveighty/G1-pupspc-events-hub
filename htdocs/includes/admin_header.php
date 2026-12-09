@@ -3,27 +3,38 @@
  * Admin layout, top half. Set before including:
  *   $pageTitle  page heading and browser tab title
  *   $adminNav   'dashboard', 'events', 'registrations', 'checkin', 'certificates',
- *               'organizations', 'categories', 'venues', 'users'
+ *               'announcements', 'organizations', 'categories', 'venues', 'users'
  *
  * The nav only decides which links to show. Each admin page must still call
  * its own guard (require_admin() / require_super_admin()).
  */
 $pageTitle = $pageTitle ?? 'Admin';
 $adminNav = $adminNav ?? '';
+$siteOrg = default_org();
+$adminRole = $_SESSION['user_role'] ?? '';
+$roleLabel = $adminRole === 'super_admin' ? 'Super admin' : 'Org admin';
 $adminLinks = [
     'dashboard'     => ['Dashboard', 'admin/index.php'],
     'events'        => ['Events', 'admin/events/index.php'],
     'registrations' => ['Registrations', 'admin/registrations.php'],
-    'checkin'       => ['Check-in', 'admin/checkin.php'],
+    'checkin'       => ['Check in', 'admin/checkin.php'],
     'certificates'  => ['Certificates', 'admin/certificates.php'],
+    'announcements' => ['Announcements', 'admin/announcements/index.php'],
 ];
-if (($_SESSION['user_role'] ?? '') === 'super_admin') {
-    $adminLinks += [
-        'organizations' => ['Organizations', 'admin/organizations/index.php'],
-        'categories'    => ['Categories', 'admin/categories/index.php'],
-        'venues'        => ['Venues', 'admin/venues/index.php'],
-        'users'         => ['Users', 'admin/users/index.php'],
-    ];
+$superLinks = $adminRole === 'super_admin' ? [
+    'organizations' => ['Organizations', 'admin/organizations/index.php'],
+    'categories'    => ['Categories', 'admin/categories/index.php'],
+    'venues'        => ['Venues', 'admin/venues/index.php'],
+    'users'         => ['Users', 'admin/users/index.php'],
+] : [];
+[$brandName, $brandSub] = brand_lines();
+// Breadcrumb: the home org for super admins, the assigned orgs for org admins.
+$crumbName = $siteOrg['acronym'] ?? APP_NAME;
+$crumbOrgIds = admin_org_ids();
+if ($crumbOrgIds) {
+    $stmt = db()->prepare('SELECT acronym FROM organizations WHERE id IN (' . implode(',', array_fill(0, count($crumbOrgIds), '?')) . ') ORDER BY acronym');
+    $stmt->execute($crumbOrgIds);
+    $crumbName = implode(', ', $stmt->fetchAll(PDO::FETCH_COLUMN)) ?: $crumbName;
 }
 ?>
 <!doctype html>
@@ -33,6 +44,10 @@ if (($_SESSION['user_role'] ?? '') === 'super_admin') {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title><?= e($pageTitle . ' | Admin | ' . APP_NAME) ?></title>
+    <link rel="icon" href="<?= e(url('assets/img/favicon.ico')) ?>" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" href="<?= e(url('assets/img/favicon-32.png')) ?>" sizes="32x32">
+    <link rel="apple-touch-icon" href="<?= e(url('assets/img/apple-touch-icon.png')) ?>">
+    <link rel="preload" href="<?= e(url('assets/fonts/manrope-latin-wght.woff2')) ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
     <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
     <script src="<?= e(url('assets/js/main.js')) ?>" defer></script>
@@ -40,28 +55,48 @@ if (($_SESSION['user_role'] ?? '') === 'super_admin') {
 <body class="admin">
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
-    <div class="container">
-        <a class="site-name" href="<?= e(url('admin/index.php')) ?>"><?= e(APP_NAME) ?> admin</a>
-        <nav class="site-nav" aria-label="Admin">
+<div class="admin-shell">
+    <aside class="admin-sidebar" id="admin-sidebar" data-nav-root>
+        <div class="admin-sidebar-top">
+            <a class="admin-brand" href="<?= e(url('admin/index.php')) ?>">
+                <img src="<?= e(url(brand_logo($siteOrg))) ?>" alt="" width="40" height="40">
+                <span><b><?= e($brandName) ?></b><small><?= e(trim($brandSub . ' / Admin', ' /')) ?></small></span>
+            </a>
+            <button class="btn btn-sm nav-toggle" type="button" aria-expanded="false" aria-controls="admin-nav" data-nav-toggle>Menu</button>
+        </div>
+        <p class="admin-role"><?= e($roleLabel) ?></p>
+
+        <nav class="admin-nav" id="admin-nav" aria-label="Admin">
             <ul>
                 <?php foreach ($adminLinks as $key => [$label, $path]): ?>
                     <li><a href="<?= e(url($path)) ?>"<?= nav_current($key, $adminNav) ?>><?= e($label) ?></a></li>
                 <?php endforeach; ?>
-                <li><a href="<?= e(url('index.php')) ?>">Public site</a></li>
-                <?php if (isset($_SESSION['user_id'])): ?>
-                    <li>
-                        <form class="inline-form" method="post" action="<?= e(url('admin/logout.php')) ?>">
-                            <?= csrf_field() ?>
-                            <button class="link-button" type="submit">Log out (<?= e($_SESSION['user_name'] ?? '') ?>)</button>
-                        </form>
-                    </li>
-                <?php endif; ?>
             </ul>
+            <?php if ($superLinks): ?>
+                <p class="admin-nav-heading">Administration</p>
+                <ul class="admin-nav-plain">
+                    <?php foreach ($superLinks as $key => [$label, $path]): ?>
+                        <li><a href="<?= e(url($path)) ?>"<?= nav_current($key, $adminNav) ?>><?= e($label) ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
         </nav>
-    </div>
-</header>
 
-<main id="main" class="container">
-    <h1><?= e($pageTitle) ?></h1>
-    <?php require APP_ROOT . '/includes/flash.php'; ?>
+        <div class="admin-sidebar-foot">
+            <?php if (isset($_SESSION['user_id'])): ?>
+                <p>Signed in as <?= e($_SESSION['user_name'] ?? '') ?></p>
+            <?php endif; ?>
+            <p><a href="<?= e(url('index.php')) ?>">View public site</a></p>
+            <?php if (isset($_SESSION['user_id'])): ?>
+                <form class="inline-form" method="post" action="<?= e(url('admin/logout.php')) ?>">
+                    <?= csrf_field() ?>
+                    <button class="link-button" type="submit">Log out</button>
+                </form>
+            <?php endif; ?>
+        </div>
+    </aside>
+
+    <main id="main" class="admin-main">
+        <p class="admin-crumb"><?= e($crumbName) ?> / <?= e($roleLabel) ?></p>
+        <h1><?= e($pageTitle) ?></h1>
+        <?php require APP_ROOT . '/includes/flash.php'; ?>

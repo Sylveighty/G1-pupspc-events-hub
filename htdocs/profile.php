@@ -34,9 +34,16 @@ $activeNav = 'profile';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<h1>Your profile</h1>
-<p class="muted">Keep your name and section up to date. They appear on your tickets and certificates.</p>
+<section class="page-head">
+    <div class="container">
+        <h1>Your profile</h1>
+        <p class="lead">Keep your name and section up to date. They appear on your tickets and certificates.</p>
+    </div>
+</section>
 
+<section class="page-body band">
+<div class="container">
+<div class="panel form">
 <dl class="detail-list">
     <div><dt>Email</dt><dd><?= e($user['email']) ?></dd></div>
     <div><dt>Student number</dt><dd class="mono"><?= e($user['student_no']) ?></dd></div>
@@ -44,13 +51,15 @@ require __DIR__ . '/includes/header.php';
     <div><dt>Member since</dt><dd><?= e(date('F j, Y', strtotime($user['created_at']))) ?></dd></div>
 </dl>
 <p class="form-hint">To change your email or student number, contact a site administrator.</p>
+</div>
 
 <?php if ($errors): ?>
     <div class="alert alert-error" role="alert">Please fix the highlighted fields.</div>
 <?php endif; ?>
 
-<form class="form" method="post" action="<?= e(url('profile.php')) ?>">
+<form class="form panel" method="post" action="<?= e(url('profile.php')) ?>">
     <?= csrf_field() ?>
+    <h2>Edit details</h2>
     <div>
         <div class="form-group">
             <label for="full_name">Full name <span class="required" aria-hidden="true">*</span></label>
@@ -70,5 +79,7 @@ require __DIR__ . '/includes/header.php';
         <a class="btn" href="<?= e(url('change-password.php')) ?>">Change password</a>
     </div>
 </form>
+</div>
+</section>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

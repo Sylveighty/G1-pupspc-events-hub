@@ -1,4 +1,4 @@
-# EXPLICIT Events Hub: Entity Relationship Diagram
+# PUPSPC Events Hub: Entity Relationship Diagram
 
 Database: `explicit_events_hub` (on the host, the name it assigns). All tables use InnoDB and utf8mb4.
 
@@ -15,7 +15,8 @@ erDiagram
     users ||--o{ registrations : "makes"
     events ||--o{ registrations : "receives"
     registrations ||--o| certificates : "earns"
-    users |o--o{ announcements : "posts (optional)"
+    users |o--o{ announcements : "posts"
+    organizations |o--o{ announcements : "is announced for"
 
     organizations {
         INT id PK
@@ -86,7 +87,7 @@ erDiagram
         INT id PK
         INT event_id FK
         INT user_id FK
-        ENUM status "pending, approved, rejected, cancelled"
+        ENUM status "pending, approved, rejected, cancelled, waitlisted"
         VARCHAR ticket_code UK
         DATETIME registered_at
         DATETIME checked_in_at "nullable, set = attended"
@@ -101,11 +102,20 @@ erDiagram
 
     announcements {
         INT id PK
+        INT organization_id FK "nullable, NULL = site-wide"
         VARCHAR title
         TEXT body
         TINYINT is_visible
         INT created_by FK "nullable"
         DATETIME created_at
+        DATETIME updated_at
+    }
+
+    login_throttle {
+        CHAR key_hash PK "sha256 of account or identifier"
+        SMALLINT failures
+        DATETIME locked_until "nullable"
+        DATETIME last_failure_at
     }
 ```
 
@@ -121,11 +131,14 @@ erDiagram
 | users to registrations | 1 : N | `registrations.user_id` | CASCADE |
 | events to registrations | 1 : N | `registrations.event_id` | RESTRICT |
 | registrations to certificates | 1 : 0..1 | `certificates.registration_id` (unique) | CASCADE |
-| users to announcements (optional) | 1 : N | `announcements.created_by` | SET NULL |
+| users to announcements | 1 : N | `announcements.created_by` | SET NULL |
+| organizations to announcements | 1 : N | `announcements.organization_id` (NULL = site-wide) | CASCADE |
 
 ## Notes
 
 - `registrations` has `UNIQUE (event_id, user_id)`: a user has at most one row per event. Re-registering after cancelling reactivates that row.
 - "Attended" is not a stored status. A registration counts as attended when `checked_in_at` is set.
 - `certificate_no` starts with the organizing org's acronym, for example `EXPLICIT-2026-000123`.
-- `announcements` supports the optional feature in REQUIREMENTS.md Section 5.9.
+- `announcements` is the feature in REQUIREMENTS.md Section 5.9. Org admins post for their own organizations; only super admins post site-wide (`organization_id` NULL).
+- `waitlisted` registrations do not take a slot. When a slot opens (a cancel, reject or delete, or a higher capacity), the earliest waitlisted registration becomes `pending` or `approved`, in the same transaction that locks the event row.
+- `login_throttle` counts failed logins per account (or per typed identifier when no account matches), so the lockout survives clearing cookies. It has no foreign key on purpose: the key is a hash, and rows older than a day are deleted on the next failure.

@@ -142,6 +142,91 @@ function registration_block_reason(array $event): ?string
     return null;
 }
 
+/**
+ * Whether a full event takes waitlist sign-ups: published, not started, before
+ * the registration deadline, and with no slots left.
+ */
+function waitlist_open(array $event): bool
+{
+    return $event['status'] === 'published'
+        && strtotime($event['start_at']) > time()
+        && !registration_closed($event)
+        && slots_left($event) === 0;
+}
+
+/**
+ * Fill free slots of $eventId from its waitlist, earliest sign-up first.
+ * The caller must hold a transaction with the event row locked (FOR UPDATE).
+ * Promoted registrations become pending or approved like a normal sign-up and
+ * keep their ticket code. Nothing moves once the event has started or if it is
+ * not published. Returns how many were promoted.
+ */
+function promote_waitlist(PDO $pdo, int $eventId): int
+{
+    $stmt = $pdo->prepare(
+        "SELECT ev.capacity, ev.requires_approval, ev.status, ev.start_at,
+                (SELECT COUNT(*) FROM registrations r
+                 WHERE r.event_id = ev.id AND r.status IN ('pending', 'approved')) AS taken
+         FROM events ev WHERE ev.id = ?"
+    );
+    $stmt->execute([$eventId]);
+    $event = $stmt->fetch();
+    if (!$event || $event['status'] !== 'published' || strtotime($event['start_at']) <= time()) {
+        return 0;
+    }
+    $free = (int) $event['capacity'] - (int) $event['taken'];
+    if ($free <= 0) {
+        return 0;
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT id FROM registrations WHERE event_id = ? AND status = 'waitlisted'
+         ORDER BY registered_at, id LIMIT " . $free . ' FOR UPDATE'
+    );
+    $stmt->execute([$eventId]);
+    $ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    if (!$ids) {
+        return 0;
+    }
+    $newStatus = (int) $event['requires_approval'] === 1 ? 'pending' : 'approved';
+    $update = $pdo->prepare("UPDATE registrations SET status = ? WHERE id = ? AND status = 'waitlisted'");
+    foreach ($ids as $id) {
+        $update->execute([$newStatus, $id]);
+    }
+    return count($ids);
+}
+
+/** Lock the event row and promote from its waitlist, in a transaction of its own. */
+function promote_waitlist_now(int $eventId): int
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('SELECT id FROM events WHERE id = ? FOR UPDATE')->execute([$eventId]);
+        $promoted = promote_waitlist($pdo, $eventId);
+        $pdo->commit();
+        return $promoted;
+    } catch (Throwable $ex) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $ex;
+    }
+}
+
+/** 1-based place in the event's waitlist for a waitlisted registration. */
+function waitlist_position(int $eventId, int $registrationId): int
+{
+    $stmt = db()->prepare(
+        "SELECT COUNT(*) FROM registrations w
+         JOIN registrations me ON me.id = ?
+         WHERE w.event_id = ? AND w.status = 'waitlisted'
+           AND (w.registered_at < me.registered_at OR (w.registered_at = me.registered_at AND w.id <= me.id))"
+    );
+    $stmt->execute([$registrationId, $eventId]);
+    return max(1, (int) $stmt->fetchColumn());
+}
+
 /* ---------- Registration (Section 4.4) ---------- */
 
 const TICKET_CODE_LENGTH = 12;
@@ -170,10 +255,14 @@ function new_ticket_code(): string
  * the insert happen as one step: two people cannot take the last slot at once.
  * A cancelled or rejected registration is reactivated instead of duplicated.
  *
- * Returns ['ok' => true, 'registration_id' => int, 'status' => 'pending'|'approved']
+ * With $joinWaitlist, a full event takes the user as 'waitlisted' instead of
+ * refusing. Without it, a full event is refused, so someone who clicked
+ * "Register" is never put on a waitlist they did not ask for.
+ *
+ * Returns ['ok' => true, 'registration_id' => int, 'status' => 'pending'|'approved'|'waitlisted']
  * or ['ok' => false, 'error' => message].
  */
-function register_for_event(int $userId, int $eventId): array
+function register_for_event(int $userId, int $eventId, bool $joinWaitlist = false): array
 {
     $pdo = db();
     $pdo->beginTransaction();
@@ -199,17 +288,33 @@ function register_for_event(int $userId, int $eventId): array
             $pdo->rollBack();
             return ['ok' => false, 'error' => 'You are already registered for this event.'];
         }
+        if ($existing && $existing['status'] === 'waitlisted') {
+            $pdo->rollBack();
+            return ['ok' => false, 'error' => 'You are already on the waitlist for this event.'];
+        }
+
+        // People already waiting get any free slot first, so nobody jumps the queue.
+        promote_waitlist($pdo, $eventId);
 
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM registrations WHERE event_id = ? AND status IN ('pending', 'approved')");
         $stmt->execute([$eventId]);
         $event['taken'] = (int) $stmt->fetchColumn();
 
         if ($reason = registration_block_reason($event)) {
-            $pdo->rollBack();
-            return ['ok' => false, 'error' => $reason];
+            if ($joinWaitlist && waitlist_open($event)) {
+                $status = 'waitlisted';
+            } else {
+                // Commit, not roll back: keep any promotion made above.
+                $pdo->commit();
+                if (!$joinWaitlist && waitlist_open($event)) {
+                    $reason = 'This event just filled up. You can join the waitlist instead.';
+                }
+                return ['ok' => false, 'error' => $reason];
+            }
+        } else {
+            // A slot is free, so a waitlist request simply registers normally.
+            $status = (int) $event['requires_approval'] === 1 ? 'pending' : 'approved';
         }
-
-        $status = (int) $event['requires_approval'] === 1 ? 'pending' : 'approved';
         $code = new_ticket_code();
 
         if ($existing) {
@@ -269,10 +374,10 @@ function registration_exists(int $registrationId): bool
     return (bool) $stmt->fetchColumn();
 }
 
-/** Pending or approved, before the event starts: the only registrations a student may cancel. */
+/** Pending, approved or waitlisted, before the event starts: the only registrations a student may cancel. */
 function can_cancel_registration(array $registration): bool
 {
-    return in_array($registration['status'], ['pending', 'approved'], true)
+    return in_array($registration['status'], ['pending', 'approved', 'waitlisted'], true)
         && $registration['checked_in_at'] === null
         && strtotime($registration['start_at']) > time();
 }

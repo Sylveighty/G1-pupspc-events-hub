@@ -16,11 +16,16 @@ if ($eventId === null) {
     abort(400, 'No event was selected.');
 }
 
-$result = register_for_event((int) $user['id'], $eventId);
+$result = register_for_event((int) $user['id'], $eventId, post_string('waitlist') === '1');
 
 if (!$result['ok']) {
     flash('error', $result['error']);
     redirect('event.php?id=' . $eventId);
+}
+
+if ($result['status'] === 'waitlisted') {
+    flash('success', 'You joined the waitlist for "' . $result['title'] . '". If a slot opens before the event, you move up automatically and it shows here.');
+    redirect('my-registrations.php');
 }
 
 if ($result['status'] === 'approved') {

@@ -13,9 +13,11 @@ if (!$ticket) {
     abort(404, 'That ticket does not exist.');
 }
 if ($ticket['status'] !== 'approved' || $ticket['event_status'] === 'cancelled') {
-    flash('info', $ticket['status'] === 'pending'
-        ? 'Your ticket for "' . $ticket['title'] . '" appears once an officer approves your registration.'
-        : 'There is no ticket for "' . $ticket['title'] . '" because the registration or event is not active.');
+    flash('info', match ($ticket['status']) {
+        'pending'    => 'Your ticket for "' . $ticket['title'] . '" appears once an officer approves your registration.',
+        'waitlisted' => 'You are on the waitlist for "' . $ticket['title'] . '". Your ticket appears if a slot opens for you.',
+        default      => 'There is no ticket for "' . $ticket['title'] . '" because the registration or event is not active.',
+    });
     redirect('my-registrations.php');
 }
 
@@ -27,36 +29,45 @@ $activeNav = 'my-registrations';
 require __DIR__ . '/includes/header.php';
 ?>
 
-<p class="no-print"><a href="<?= e(url('my-registrations.php')) ?>">&larr; My Registrations</a></p>
+<div class="band-plum">
+    <div class="container ticket-page">
+        <div class="no-print">
+            <h1>Your next experience<br>is confirmed</h1>
+            <p class="lead">Open this ticket on your phone and show the QR code at the venue. You can find it again in My registrations.</p>
+            <p class="cluster">
+                <a class="btn" href="<?= e(url('my-registrations.php')) ?>">My registrations</a>
+                <button class="btn btn-primary js-only" type="button" data-print>Print ticket</button>
+                <?php if ($end > time()): ?>
+                    <a class="btn" href="<?= e(url('event-calendar.php?id=' . $ticket['event_id'])) ?>" download>Add to calendar</a>
+                <?php endif; ?>
+            </p>
+        </div>
 
-<article class="ticket" aria-labelledby="ticket-title">
-    <p class="small"><?= e($ticket['acronym']) ?> event ticket</p>
-    <h1 id="ticket-title"><?= e($ticket['title']) ?></h1>
-    <p><?= e($ticket['org_name']) ?></p>
-
-    <div class="qr-box" data-qr="<?= e($ticket['ticket_code']) ?>" role="img" aria-label="QR code for ticket <?= e($ticket['ticket_code']) ?>"></div>
-    <p class="ticket-code"><?= e($ticket['ticket_code']) ?></p>
-    <noscript><p class="small">Turn on JavaScript to show the QR code. Officers can also type the code above.</p></noscript>
-
-    <dl class="detail-list">
-        <div><dt>Attendee</dt><dd><?= e($user['full_name']) ?></dd></div>
-        <div><dt>Student number</dt><dd><?= e($user['student_no']) ?></dd></div>
-        <div><dt>Course and section</dt><dd><?= e($user['course_section']) ?></dd></div>
-        <div><dt>Date</dt><dd><?= e(date('l, F j, Y', $start)) ?></dd></div>
-        <div><dt>Time</dt><dd><?= e(date('g:i A', $start)) ?> to <?= e(date('g:i A', $end)) ?></dd></div>
-        <div><dt>Venue</dt><dd><?= e($ticket['venue']) ?><?= $ticket['venue_location'] ? ', ' . e($ticket['venue_location']) : '' ?></dd></div>
-        <div><dt>Status</dt><dd>
+        <article class="ticket" aria-labelledby="ticket-title">
             <?php if ($ticket['checked_in_at']): ?>
                 <span class="badge badge-attended">Checked in <?= e(date('M j, g:i A', strtotime($ticket['checked_in_at']))) ?></span>
             <?php else: ?>
                 <span class="badge badge-approved">Approved</span>
             <?php endif; ?>
-        </dd></div>
-    </dl>
+            <h2 id="ticket-title"><?= e($ticket['title']) ?></h2>
+            <p class="ticket-when">
+                <?= e(date('j F Y', $start)) ?><br>
+                <?= e(date('g:i A', $start)) ?> to <?= e(date('g:i A', $end)) ?><br>
+                <?= e($ticket['venue']) ?><?= $ticket['venue_location'] ? ', ' . e($ticket['venue_location']) : '' ?>
+            </p>
 
-    <p class="small">Show this QR code at the entrance. Each ticket can be checked in once.</p>
-    <p><button class="btn btn-primary no-print js-only" type="button" data-print>Print ticket</button></p>
-</article>
+            <div class="qr-box" data-qr="<?= e($ticket['ticket_code']) ?>" role="img" aria-label="QR code for ticket <?= e($ticket['ticket_code']) ?>"></div>
+            <p class="ticket-code"><?= e($ticket['ticket_code']) ?></p>
+            <noscript><p class="small">Turn on JavaScript to show the QR code. Officers can also type the code above.</p></noscript>
+
+            <p class="ticket-attendee">
+                <?= e($user['full_name']) ?><br>
+                <?= e($user['course_section']) ?> &middot; <?= e($user['student_no']) ?>
+            </p>
+            <p class="small muted"><?= e($ticket['acronym']) ?> &middot; <?= e($ticket['org_name']) ?>. Each ticket can be checked in once.</p>
+        </article>
+    </div>
+</div>
 
 <script src="<?= e(url('assets/vendor/qrcodejs/qrcode.min.js')) ?>" defer></script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

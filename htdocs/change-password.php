@@ -47,6 +47,8 @@ $activeNav = 'profile';
 require __DIR__ . '/includes/header.php';
 ?>
 
+<div class="container auth">
+<div class="auth-card">
 <h1>Change password</h1>
 <p class="muted">Enter your current password, then choose a new one.</p>
 
@@ -77,5 +79,7 @@ require __DIR__ . '/includes/header.php';
         <a class="btn" href="<?= e(url('profile.php')) ?>">Cancel</a>
     </div>
 </form>
+</div>
+</div>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

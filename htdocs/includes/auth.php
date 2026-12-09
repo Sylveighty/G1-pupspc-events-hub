@@ -106,7 +106,7 @@ function end_session(): void
     $_SESSION['_last_activity'] = time();
 }
 
-/* ---------- Login rate limiting (per session) ---------- */
+/* ---------- Login rate limiting (per session, see also login_throttle below) ---------- */
 
 /** Seconds left in the current lockout, or 0 when login is allowed. */
 function login_lockout_remaining(): int
@@ -132,6 +132,54 @@ function record_login_failure(): void
 function clear_login_failures(): void
 {
     unset($_SESSION['_login_failures'], $_SESSION['_login_locked_until']);
+}
+
+/* ---------- Login rate limiting (per account, stored in login_throttle) ---------- */
+
+/*
+ * The session limit above is reset by clearing cookies, so failures are also
+ * counted in the database. The key is the account when the identifier matches
+ * one (so email and student number share one counter), otherwise the typed
+ * identifier itself. Unknown identifiers lock the same way as real accounts,
+ * so the lockout message does not reveal which accounts exist.
+ */
+
+/** Throttle key for a login attempt: sha256 of "u:<user id>" or "i:<identifier>". */
+function login_throttle_key(?array $user, string $identifier): string
+{
+    return hash('sha256', $user !== null ? 'u:' . (int) $user['id'] : 'i:' . strtolower(trim($identifier)));
+}
+
+/** Seconds left in this key's lockout, or 0. */
+function login_throttle_remaining(string $key): int
+{
+    $stmt = db()->prepare(
+        'SELECT GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), locked_until)) FROM login_throttle WHERE key_hash = ?'
+    );
+    $stmt->execute([$key]);
+    return (int) $stmt->fetchColumn();
+}
+
+/** Count a failed attempt for $key. The LOGIN_MAX_ATTEMPTS-th failure starts a lockout and resets the count. */
+function login_throttle_fail(string $key): void
+{
+    $pdo = db();
+    // Rows untouched for a day are no longer useful.
+    $pdo->exec('DELETE FROM login_throttle WHERE last_failure_at < NOW() - INTERVAL 1 DAY');
+    $pdo->prepare(
+        'INSERT INTO login_throttle (key_hash, failures, locked_until, last_failure_at) VALUES (?, 1, NULL, NOW())
+         ON DUPLICATE KEY UPDATE failures = failures + 1, last_failure_at = NOW()'
+    )->execute([$key]);
+    $pdo->prepare(
+        'UPDATE login_throttle SET locked_until = NOW() + INTERVAL ? SECOND, failures = 0
+         WHERE key_hash = ? AND failures >= ?'
+    )->execute([LOGIN_LOCKOUT_SECONDS, $key, LOGIN_MAX_ATTEMPTS]);
+}
+
+/** Forget the failures for a user, after a successful login or a password reset by an admin. */
+function login_throttle_clear_user(int $userId): void
+{
+    db()->prepare('DELETE FROM login_throttle WHERE key_hash = ?')->execute([hash('sha256', 'u:' . $userId)]);
 }
 
 /** "4 minutes" / "1 minute" style text for the lockout message. */
@@ -343,11 +391,19 @@ function attempt_login(string $identifier, string $password, bool $adminOnly): a
     }
 
     $user = find_user_for_login($identifier);
+    $throttleKey = login_throttle_key($user, $identifier);
+    // A locked account is refused before the password is checked, so guessing stops.
+    $lockout = login_throttle_remaining($throttleKey);
+    if ($lockout > 0) {
+        return $fail(lockout_message($lockout));
+    }
     if ($user === null || !password_verify($password, $user['password_hash'])) {
         record_login_failure();
-        $lockout = login_lockout_remaining();
+        login_throttle_fail($throttleKey);
+        $lockout = max(login_lockout_remaining(), login_throttle_remaining($throttleKey));
         return $fail($lockout > 0 ? lockout_message($lockout) : 'Invalid email or password.');
     }
+    login_throttle_clear_user((int) $user['id']);
     // Account state is only revealed once the password is proven correct.
     if ((int) $user['is_active'] !== 1) {
         return $fail('This account has been deactivated. Contact a site administrator if you think this is a mistake.');

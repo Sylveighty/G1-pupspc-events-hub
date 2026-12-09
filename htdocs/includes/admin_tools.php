@@ -7,7 +7,7 @@ declare(strict_types=1);
  * only ever reach their own organizations' records.
  */
 
-const REGISTRATION_STATUSES = ['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled'];
+const REGISTRATION_STATUSES = ['pending' => 'Pending', 'approved' => 'Approved', 'waitlisted' => 'Waitlisted', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled'];
 
 /** SQL condition and params limiting events to the admin's organizations. $alias is the events table alias. */
 function admin_event_scope(string $alias = 'ev'): array
@@ -73,6 +73,7 @@ function event_registration_counts(int $eventId): array
 {
     $stmt = db()->prepare(
         "SELECT SUM(status = 'pending') AS pending, SUM(status = 'approved') AS approved,
+                SUM(status = 'waitlisted') AS waitlisted,
                 SUM(status = 'rejected') AS rejected, SUM(status = 'cancelled') AS cancelled,
                 SUM(checked_in_at IS NOT NULL) AS checked_in
          FROM registrations WHERE event_id = ?"
@@ -137,8 +138,8 @@ function admin_update_registration(int $eventId, int $registrationId, string $ac
                 if ($reg['checked_in_at'] !== null) {
                     return $fail($name . ' has already checked in, so the registration cannot be ' . $newStatus . '.');
                 }
-                if (!in_array($reg['status'], ['pending', 'approved'], true)) {
-                    return $fail('Only pending or approved registrations can be ' . $newStatus . '.');
+                if (!in_array($reg['status'], ['pending', 'approved', 'waitlisted'], true)) {
+                    return $fail('Only pending, approved or waitlisted registrations can be ' . $newStatus . '.');
                 }
                 $pdo->prepare('UPDATE registrations SET status = ? WHERE id = ?')->execute([$newStatus, $registrationId]);
                 $message = ucfirst($newStatus) . ' the registration of ' . $name . '.';
@@ -152,6 +153,14 @@ function admin_update_registration(int $eventId, int $registrationId, string $ac
 
             default:
                 return $fail('Unknown action.');
+        }
+
+        // A slot given up by a pending or approved registration goes to the waitlist.
+        if ($action !== 'approve' && in_array($reg['status'], ['pending', 'approved'], true)) {
+            $promoted = promote_waitlist($pdo, $eventId);
+            if ($promoted > 0) {
+                $message .= ' ' . $promoted . ' ' . ($promoted === 1 ? 'person moved' : 'people moved') . ' up from the waitlist.';
+            }
         }
 
         $pdo->commit();
@@ -185,7 +194,7 @@ function check_in_ticket(int $eventId, string $code): array
     $pdo->beginTransaction();
     try {
         $stmt = $pdo->prepare(
-            'SELECT r.id, r.event_id, r.status, r.checked_in_at, u.full_name, u.student_no, ev.title
+            'SELECT r.id, r.event_id, r.status, r.checked_in_at, u.full_name, u.student_no, ev.title, ev.organization_id
              FROM registrations r
              JOIN users u ON u.id = r.user_id
              JOIN events ev ON ev.id = r.event_id
@@ -198,7 +207,10 @@ function check_in_ticket(int $eventId, string $code): array
         if (!$reg) {
             $error = 'Invalid ticket: no registration has the code ' . $code . '.';
         } elseif ((int) $reg['event_id'] !== $eventId) {
-            $error = 'Wrong event: this ticket belongs to "' . $reg['title'] . '".';
+            // Name the other event only if it belongs to one of this admin's orgs.
+            $error = can_manage_org((int) $reg['organization_id'])
+                ? 'Wrong event: this ticket belongs to "' . $reg['title'] . '".'
+                : 'Wrong event: this ticket is not for this event.';
         } elseif ($reg['status'] !== 'approved') {
             $error = 'Not approved: the registration of ' . $reg['full_name'] . ' is ' . $reg['status'] . '.';
         } elseif ($reg['checked_in_at'] !== null) {

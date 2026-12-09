@@ -41,7 +41,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if ($event['banner_path'] !== $data['banner_path']) {
             delete_uploaded_file($event['banner_path']);
         }
-        flash('success', 'Event "' . $data['title'] . '" updated.');
+        // A higher capacity (or re-publishing) can open slots for the waitlist.
+        $promoted = promote_waitlist_now((int) $event['id']);
+        flash('success', 'Event "' . $data['title'] . '" updated.'
+            . ($promoted > 0 ? ' ' . $promoted . ' ' . ($promoted === 1 ? 'person moved' : 'people moved') . ' up from the waitlist.' : ''));
         redirect('admin/events/index.php');
     }
 }
