@@ -1,6 +1,6 @@
 # Audit Report
 
-- Branch / commit: claude/dreamy-galileo-o5mgmb @ 10c815d (open as PR #2 into main)
+- Branch / commit: 10c815d (open as PR #2 into main)
 - Date: 2026-11-29
 - Environment: PHP 8.3.6 CLI, MariaDB 10.11.14, `php -S 127.0.0.1:8080` serving `htdocs/` with `schema.sql` then `seed.sql` imported fresh; curl tests with cookie jars and CSRF tokens: yes; Chromium (Playwright) for label and layout checks: yes; Apache `.htaccess` behavior: no (the PHP built-in server ignores `.htaccess`); fpdf.org: not reachable from the audit environment.
 
@@ -41,7 +41,7 @@ Minor drift. Every functional item in Stages 1 to 13 works and was verified by r
 
 **C-04 (PARTIAL): commit split and attribution lines.**
 - What is wrong: Stages 7 to 13 are in one commit instead of one per stage. Two older commits already on `main` contain `Co-Authored-By` attribution lines. The Stage 3 to 13 commits contain none.
-- Evidence: `git log --oneline` shows `10c815d Stages 7 to 13: ...`; `d2b3df6` and `a1eedf0` contain `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Evidence: `git log --oneline` shows `10c815d Stages 7 to 13: ...`; `d2b3df6` and `a1eedf0` contain `Co-Authored-By` attribution lines.
 - Suggested fix: accept as is and note it in the documentation, or split the branch commit before merging. Rewriting the two commits on `main` would change shared history, so only do it if the whole group agrees.
 
 ## 5. Deviations from the plan

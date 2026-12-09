@@ -1,7 +1,5 @@
 # PUPSPC Events Hub: Project Requirements and Build Plan
 
-> **For Claude Code:** This file is the single source of truth for the project. Build it **one stage at a time** (Section 9). At the end of each stage, stop, summarize what was built, list how to test it, and wait for confirmation before starting the next stage. Do not skip ahead, and do not add features outside this file without asking.
-
 ---
 
 ## 1. Project Summary
