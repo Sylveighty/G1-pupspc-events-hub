@@ -12,7 +12,19 @@ Fill in the parts marked _TODO_ and add the screenshots before submitting. The s
 | Host organization | EXPLICIT, the BSIT student organization of PUP |
 | Purpose | Let student organizations publish events, take online registrations, check attendees in with QR tickets, and issue e-certificates. |
 | Target users | PUP students (participants); officers of EXPLICIT and other organizations such as ARMS, GEMS, GEMMA, JPIA and JPMAP (org admins), who run their own organization's events; and super administrators, who approve submitted events or return them with a note, manage organizations and accounts, and oversee the platform. |
-| Group members | _TODO: names and roles_ |
+| Group members | See the table below |
+
+**Group members**
+
+| Member | Role / Assigned area |
+|---|---|
+| Alba, Sean Dave R. | Project Manager |
+| Eurescial, Eunice A. | Quality Assurance Tester |
+| Imperial, Aaron Paul D. | UI/UX Designer |
+| Lumbo, Marianne Nicole A. | Technical Documentation |
+| Marcos, Karl Raphael B. | Front-end and Back-end Developer |
+| Simon, Russell Shaun D. | Scrum Master |
+| Tungol, Jaimie N. | Quality Assurance Tester |
 
 **Problem addressed.** Organizations relied on scattered online forms, paper attendance sheets and certificates made by hand. This caused double sign-ups, overbooked rooms, lost attendance records and slow certificate release, and students had no single place to see events across organizations.
 
