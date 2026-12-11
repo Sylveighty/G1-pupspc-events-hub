@@ -63,7 +63,7 @@ require __DIR__ . '/includes/header.php';
                 <?php endif; ?>
             </div>
             <div class="event-hero-art">
-                <img src="<?= e(url(event_image($event))) ?>" alt="<?= $event['banner_path'] ? 'Banner for ' . e($event['title']) : '' ?>" width="1200" height="900">
+                <img src="<?= e(url(event_image($event))) ?>"<?= event_image_fallback($event) ?> alt="<?= $event['banner_path'] ? 'Banner for ' . e($event['title']) : '' ?>" width="1200" height="900">
             </div>
         </div>
     </div>

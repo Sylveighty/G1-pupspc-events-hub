@@ -1,6 +1,24 @@
 (function () {
     'use strict';
 
+    // Event images: <img data-fallback="url">. If the uploaded banner fails to load,
+    // show the category art instead of a broken image. The error event does not
+    // bubble, so listen in the capture phase; this also covers cards added later.
+    var useFallback = function (img) {
+        var fallback = img.getAttribute('data-fallback');
+        if (!fallback) { return; }
+        img.removeAttribute('data-fallback');
+        img.alt = '';
+        img.src = fallback;
+    };
+    document.addEventListener('error', function (ev) {
+        if (ev.target.tagName === 'IMG') { useFallback(ev.target); }
+    }, true);
+    // Images that failed before this script ran.
+    document.querySelectorAll('img[data-fallback]').forEach(function (img) {
+        if (img.complete && img.naturalWidth === 0) { useFallback(img); }
+    });
+
     // Menu toggles: <button data-nav-toggle aria-controls="id">. The open class goes on the
     // closest [data-nav-root] (admin sidebar) or on the controlled element (public nav).
     document.querySelectorAll('[data-nav-toggle]').forEach(function (btn) {

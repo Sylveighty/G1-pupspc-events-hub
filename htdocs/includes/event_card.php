@@ -10,7 +10,7 @@ $cardUrl = url('event.php?id=' . $ev['id']);
 ?>
 <li class="event-card">
     <div class="event-media">
-        <img src="<?= e(url(event_image($ev))) ?>" alt="" loading="lazy" width="1200" height="525">
+        <img src="<?= e(url(event_image($ev))) ?>"<?= event_image_fallback($ev) ?> alt="" loading="lazy" width="1200" height="525">
     </div>
     <div class="event-card-head">
         <span class="date-chip" aria-hidden="true"><b><?= e(date('d', $cardStart)) ?></b><small><?= e(date('M', $cardStart)) ?></small></span>
