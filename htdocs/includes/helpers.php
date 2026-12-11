@@ -68,8 +68,9 @@ function render_partial(string $file, array $vars): string
  */
 function head_boot_script(): string
 {
-    return <<<'HTML'
-        <script>(function(){var d=document.documentElement,t='auto';d.className=d.className.replace('no-js','js');try{t=localStorage.getItem('theme')||'auto';}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}d.setAttribute('data-theme',t);})();</script>
+    $nonce = CSP_NONCE;
+    return <<<HTML
+        <script nonce="{$nonce}">(function(){var d=document.documentElement,t='auto';d.className=d.className.replace('no-js','js');try{t=localStorage.getItem('theme')||'auto';}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}d.setAttribute('data-theme',t);})();</script>
         HTML;
 }
 
