@@ -74,7 +74,7 @@ if ($crumbOrgIds) {
             <ul>
                 <?php foreach ($adminLinks as $key => [$label, $path]): ?>
                     <li><a href="<?= e(url($path)) ?>"<?= nav_current($key, $adminNav) ?>><?= e($label) ?><?php
-                        if ($key === 'approvals'): ?><span id="nav-approvals-count" data-live-region><?php if ($pendingReviews > 0): ?> <span class="nav-count"><?= e($pendingReviews) ?><span class="visually-hidden"> waiting</span></span><?php endif; ?></span><?php endif; ?></a></li>
+                        if ($key === 'approvals'): ?><span id="nav-approvals-count" data-live-region><?php require APP_ROOT . '/includes/admin/approvals_count.php'; ?></span><?php endif; ?></a></li>
                 <?php endforeach; ?>
             </ul>
             <?php if ($superLinks): ?>

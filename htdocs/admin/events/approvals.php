@@ -7,6 +7,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     verify_csrf();
     $result = admin_review_event(int_param($_POST, 'id') ?? 0, post_string('action'));
     if (wants_json()) {
+        // An event that is no longer waiting leaves the list (row null); the
+        // nav badge comes back with the new count.
+        $stmt = db()->prepare("SELECT status FROM events WHERE id = ?");
+        $stmt->execute([int_param($_POST, 'id') ?? 0]);
+        if ($stmt->fetchColumn() !== 'pending_review') {
+            $result['row'] = null;
+        }
+        $result['regions'] = ['nav-approvals-count' => render_partial('includes/admin/approvals_count.php', [
+            'pendingReviews' => pending_review_count(),
+        ])];
         json_response($result, $result['ok'] ? 200 : 422);
     }
     flash($result['ok'] ? 'success' : 'error', $result['message']);
@@ -59,7 +69,7 @@ require __DIR__ . '/../../includes/admin_header.php';
             </thead>
             <tbody>
                 <?php foreach ($pending as $ev): ?>
-                    <tr>
+                    <tr data-row-id="<?= e($ev['id']) ?>">
                         <td>
                             <strong><?= e($ev['title']) ?></strong><br>
                             <span class="badge badge-org"><?= e($ev['acronym']) ?></span>

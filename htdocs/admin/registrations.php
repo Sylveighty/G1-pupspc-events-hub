@@ -14,6 +14,26 @@ if ($event && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         post_string('action')
     );
     if (wants_json()) {
+        // Send the changed row and the new counts back with the result, so the
+        // page updates without fetching itself again. A deleted row comes back as null.
+        $registrationId = int_param($_POST, 'registration_id') ?? 0;
+        $stmt = db()->prepare(
+            'SELECT r.id, r.status, r.registered_at, r.checked_in_at, u.full_name, u.student_no, u.course_section
+             FROM registrations r JOIN users u ON u.id = r.user_id
+             WHERE r.id = ? AND r.event_id = ?'
+        );
+        $stmt->execute([$registrationId, (int) $event['id']]);
+        $row = $stmt->fetch();
+        $back = post_string('return_query');
+        $result['row'] = $row ? render_partial('includes/admin/registration_row.php', [
+            'r' => $row,
+            'event' => $event,
+            'returnQuery' => preg_match('/^[A-Za-z0-9_=&%.+-]*$/', $back) ? $back : 'event_id=' . $event['id'],
+        ]) : null;
+        $result['regions'] = ['registration-summary' => render_partial('includes/admin/registration_summary.php', [
+            'event' => $event,
+            'counts' => event_registration_counts((int) $event['id']),
+        ])];
         json_response($result, $result['ok'] ? 200 : 422);
     }
     flash($result['ok'] ? 'success' : 'error', $result['message']);
@@ -79,13 +99,7 @@ require __DIR__ . '/../includes/admin_header.php';
 <p><a href="<?= e(url('admin/registrations.php')) ?>">&larr; All events</a></p>
 
 <section id="registration-summary" data-live-region>
-    <p>
-        <span class="badge badge-<?= e($event['status']) ?>"><?= e(EVENT_STATUSES[$event['status']]) ?></span>
-        <?= e(format_datetime($event['start_at'])) ?>.
-        Capacity <?= e($event['capacity']) ?>:
-        <?= e($counts['approved']) ?> approved, <?= e($counts['pending']) ?> pending,
-        <?= e($counts['checked_in']) ?> checked in<?= $counts['waitlisted'] > 0 ? ', ' . e($counts['waitlisted']) . ' on the waitlist' : '' ?>.
-    </p>
+    <?php require APP_ROOT . '/includes/admin/registration_summary.php'; ?>
     <p class="cluster">
         <a class="btn" href="<?= e(url('admin/export.php?event_id=' . $event['id'])) ?>">Export CSV</a>
         <a class="btn" href="<?= e(url('admin/checkin.php?event_id=' . $event['id'])) ?>">Check-in</a>
@@ -134,40 +148,7 @@ require __DIR__ . '/../includes/admin_header.php';
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($rows as $r):
-                    $active = in_array($r['status'], ['pending', 'approved', 'waitlisted'], true);
-                    $actions = [];
-                    if ($r['status'] !== 'approved') { $actions['approve'] = 'Approve'; }
-                    if ($active && !$r['checked_in_at']) {
-                        $actions['reject'] = 'Reject';
-                        $actions['cancel'] = $r['status'] === 'waitlisted' ? 'Remove from waitlist' : 'Cancel';
-                    } ?>
-                    <tr>
-                        <td><?= e($r['full_name']) ?></td>
-                        <td class="nowrap"><?= e($r['student_no']) ?></td>
-                        <td><?= e($r['course_section']) ?></td>
-                        <td><span class="badge badge-<?= e($r['status']) ?>"><?= e(REGISTRATION_STATUSES[$r['status']]) ?></span></td>
-                        <td class="nowrap"><?= e(format_datetime($r['registered_at'])) ?></td>
-                        <td class="nowrap"><?= $r['checked_in_at'] ? e(format_datetime($r['checked_in_at'])) : '<span class="muted">No</span>' ?></td>
-                        <td class="actions">
-                            <form class="inline-form" method="post" action="<?= e(url('admin/registrations.php?event_id=' . $event['id'])) ?>" data-ajax>
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="registration_id" value="<?= e($r['id']) ?>">
-                                <input type="hidden" name="return_query" value="<?= e($returnQuery) ?>">
-                                <?php foreach ($actions as $value => $label): ?>
-                                    <button class="btn btn-sm" type="submit" name="action" value="<?= e($value) ?>"><?= e($label) ?></button>
-                                <?php endforeach; ?>
-                            </form>
-                            <form class="inline-form" method="post" action="<?= e(url('admin/registrations.php?event_id=' . $event['id'])) ?>" data-ajax
-                                  data-confirm="Delete the registration of <?= e($r['full_name']) ?>? Its check-in and certificate are removed too.">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="registration_id" value="<?= e($r['id']) ?>">
-                                <input type="hidden" name="return_query" value="<?= e($returnQuery) ?>">
-                                <button class="btn btn-sm btn-danger" type="submit" name="action" value="delete">Delete</button>
-                            </form>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
+                <?php foreach ($rows as $r) { require APP_ROOT . '/includes/admin/registration_row.php'; } ?>
             </tbody>
         </table>
     </div>
