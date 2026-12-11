@@ -98,8 +98,10 @@ require __DIR__ . '/../includes/admin_header.php';
 
 <p><a href="<?= e(url('admin/registrations.php')) ?>">&larr; All events</a></p>
 
-<section id="registration-summary" data-live-region>
-    <?php require APP_ROOT . '/includes/admin/registration_summary.php'; ?>
+<section>
+    <div id="registration-summary" data-live-region>
+        <?php require APP_ROOT . '/includes/admin/registration_summary.php'; ?>
+    </div>
     <p class="cluster">
         <a class="btn" href="<?= e(url('admin/export.php?event_id=' . $event['id'])) ?>">Export CSV</a>
         <a class="btn" href="<?= e(url('admin/checkin.php?event_id=' . $event['id'])) ?>">Check-in</a>
