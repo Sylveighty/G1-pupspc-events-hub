@@ -100,7 +100,9 @@ Take each screenshot on the live site and paste it under its heading.
 | `announcements` | Short notices from an organization, or site-wide from a super admin |
 | `login_throttle` | Failed login counts per account, used to lock an account for 5 minutes after 5 failures |
 
-**ERD:** render `docs/erd.md` (Mermaid) at <https://mermaid.live>, then paste the image here. _TODO_
+**ERD:** `docs/erd.png`, rendered from the Mermaid source in `docs/erd.md`.
+
+![Entity relationship diagram of the 10 tables](erd.png)
 
 ---
 
