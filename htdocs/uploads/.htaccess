@@ -1,5 +1,8 @@
 # Uploaded files are data, never code.
-Options -Indexes -ExecCGI
+# Only -Indexes here: InfinityFree answers 500 for every file in the folder
+# when .htaccess changes other Options such as ExecCGI. Scripts are blocked
+# by the FilesMatch rules below instead.
+Options -Indexes
 
 # Turn the PHP engine off here when PHP runs as an Apache module.
 <IfModule mod_php.c>
