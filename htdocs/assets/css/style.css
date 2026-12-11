@@ -654,11 +654,13 @@ a.badge:hover { text-decoration: underline; }
     .alert.toast.is-leaving { transition: none; }
 }
 
-/* ---------- Dark mode (follows the device setting) ---------- */
+/* ---------- Dark mode ---------- */
+/* <html data-theme> is set in the page head from the saved choice (Auto, Light or
+   Dark; Auto follows the device). Screen only, so printed tickets stay light. */
 
 :root { color-scheme: light; }
-@media screen and (prefers-color-scheme: dark) {
-    :root {
+@media screen {
+    :root[data-theme="dark"] {
         color-scheme: dark;
         --primary: #9e3a56;
         --primary-hover: #b2486a;
@@ -702,15 +704,20 @@ a.badge:hover { text-decoration: underline; }
         --shadow: 0 8px 24px rgba(0, 0, 0, .45);
     }
     /* Fills that carry white text keep a dark enough red and amber. */
-    .btn-danger { background: #8f241e; }
-    .nav-count { color: #1c1c20; }
-    .chip[aria-current="page"], .chip.is-active { background: var(--primary); border-color: var(--primary); }
+    [data-theme="dark"] .btn-danger { background: #8f241e; }
+    [data-theme="dark"] .nav-count { color: #1c1c20; }
+    [data-theme="dark"] .chip[aria-current="page"], [data-theme="dark"] .chip.is-active { background: var(--primary); border-color: var(--primary); }
     /* Logos are drawn for a white background, and QR codes must stay dark on light to scan. */
-    .brand-mark, .admin-brand img, .auth-logo, .about-logo, .org-logo { background: #fff; border-radius: var(--radius-sm); padding: 2px; }
-    .auth-logo, .about-logo { padding: var(--s-2); }
-    .qr-box { width: fit-content; margin-inline: auto; padding: var(--s-2); background: #fff; border-radius: var(--radius-sm); }
-    .event-media img, .stage-art img, .event-hero-art img { filter: brightness(.92); }
+    [data-theme="dark"] .brand-mark, [data-theme="dark"] .admin-brand img, [data-theme="dark"] .auth-logo, [data-theme="dark"] .about-logo, [data-theme="dark"] .org-logo { background: #fff; border-radius: var(--radius-sm); padding: 2px; }
+    [data-theme="dark"] .auth-logo, [data-theme="dark"] .about-logo { padding: var(--s-2); }
+    [data-theme="dark"] .qr-box { width: fit-content; margin-inline: auto; padding: var(--s-2); background: #fff; border-radius: var(--radius-sm); }
+    [data-theme="dark"] .event-media img, [data-theme="dark"] .stage-art img, [data-theme="dark"] .event-hero-art img { filter: brightness(.92); }
 }
+
+/* Theme switch (a text button, like Log out) */
+.theme-toggle { color: var(--text-secondary); font-size: .875rem; text-decoration: none; }
+.theme-toggle:hover { color: var(--text-info); }
+.admin-sidebar-foot .theme-toggle { display: block; margin: 0 0 var(--s-1); }
 
 /* ---------- Print ---------- */
 

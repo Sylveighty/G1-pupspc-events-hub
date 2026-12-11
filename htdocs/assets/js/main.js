@@ -116,6 +116,46 @@
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var idle = null;
 
+    // ---------- Theme switch ----------
+    // <button data-theme-toggle> cycles Auto (follow the device), Light and Dark.
+    // The choice is kept in localStorage; the head script applies it on load.
+    (function () {
+        var buttons = document.querySelectorAll('[data-theme-toggle]');
+        var root = document.documentElement;
+        var device = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        var labels = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+        var order = ['auto', 'light', 'dark'];
+        var saved = function () {
+            var t = null;
+            try { t = localStorage.getItem('theme'); } catch (e) { /* storage blocked */ }
+            return labels[t] ? t : 'auto';
+        };
+        var apply = function (choice) {
+            var dark = choice === 'dark' || (choice === 'auto' && device && device.matches);
+            root.setAttribute('data-theme', dark ? 'dark' : 'light');
+            document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+                m.setAttribute('content', dark ? '#18181b' : '#ffffff');
+            });
+            buttons.forEach(function (b) {
+                b.textContent = 'Theme: ' + labels[choice];
+                b.setAttribute('aria-label', 'Theme: ' + labels[choice] + '. Change theme');
+            });
+        };
+        buttons.forEach(function (b) {
+            b.addEventListener('click', function () {
+                var next = order[(order.indexOf(saved()) + 1) % order.length];
+                try { localStorage.setItem('theme', next); } catch (e) { /* storage blocked */ }
+                withTransition(function () { apply(next); });
+            });
+        });
+        if (device && device.addEventListener) {
+            device.addEventListener('change', function () { if (saved() === 'auto') { apply('auto'); } });
+        }
+        // Other tabs follow a change made here.
+        window.addEventListener('storage', function (ev) { if (ev.key === 'theme') { apply(saved()); } });
+        apply(saved());
+    })();
+
     // Run a DOM change inside a view transition where the browser supports it.
     var withTransition = function (change) {
         if (document.startViewTransition && !reduceMotion && !document.hidden) {

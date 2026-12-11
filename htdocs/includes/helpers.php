@@ -62,6 +62,18 @@ function render_partial(string $file, array $vars): string
 }
 
 /**
+ * Inline script for <head>: marks JavaScript as available and applies the saved
+ * theme (light, dark, or auto from the device) before the page is drawn, so the
+ * page never flashes in the wrong theme. main.js runs the switch itself.
+ */
+function head_boot_script(): string
+{
+    return <<<'HTML'
+        <script>(function(){var d=document.documentElement,t='auto';d.className=d.className.replace('no-js','js');try{t=localStorage.getItem('theme')||'auto';}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}d.setAttribute('data-theme',t);})();</script>
+        HTML;
+}
+
+/**
  * Data attributes for <body> that main.js reads: the site base path, and for a
  * signed-in user the idle timeout and an opaque per-user key (the service
  * worker drops cached tickets when it changes).
