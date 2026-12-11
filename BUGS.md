@@ -5,21 +5,21 @@ Tested on 11 December 2026 with Playwright (Firefox) on both sites:
 - **Local:** XAMPP, PHP 8.2.12, MariaDB 10.4.32, a fresh import of `database/explicit_events_hub.sql`.
 - **Live:** <https://spcevents.fwh.is> (InfinityFree).
 
-Every test was run with the same steps on both sites. Anything created on live was named `TEST-...` and deleted afterwards. No real records were edited.
+Every test was run with the same steps on both sites. Anything created on live was named `TEST-...` and deleted afterwards. The only real record changed was the event in bug #7, with the owner's approval.
 
-**Where** says where the bug shows: **Local**, **Live** or **Both**. Code fixes are made locally and reach live only after the steps in [What to do on the live site](#what-to-do-on-the-live-site).
+**Where** says where the bug shows: **Local**, **Live** or **Both**. All fixes were deployed to live on 11 December 2026 and re-tested there; see [Deployment and live verification](#deployment-and-live-verification).
 
 ## Summary
 
 | # | Bug | Where | Status |
 |---|-----|-------|--------|
-| 1 | No place in the admin panel to review and approve events | Both | Fixed (needs migration on live) |
-| 2 | Org admins could not approve their own org's events | Both | Fixed (same change as #1) |
-| 3 | Published ARMS event not on the public site | Both (reproduced locally) | Fixed: admin now warns |
-| 4 | "Need admin approval" option was easy to misread | Both | Fixed |
-| 5 | Updated CSS/JS not picked up by returning visitors after a deploy | Both | Fixed |
-| 6 | No anti-framing (clickjacking) headers | Both | Fixed |
-| 7 | An event could be marked Completed before it started, which hid it from the public lists | Both (seen in live data) | Fixed (one live event needs its status corrected) |
+| 1 | No place in the admin panel to review and approve events | Both | Fixed, verified on live |
+| 2 | Org admins could not approve their own org's events | Both | Fixed, verified on live |
+| 3 | Published ARMS event not on the public site | Both (reproduced locally) | Fixed (admin now warns), verified on live |
+| 4 | "Need admin approval" option was easy to misread | Both | Fixed, verified on live |
+| 5 | Updated CSS/JS not picked up by returning visitors after a deploy | Both | Fixed, verified on live |
+| 6 | No anti-framing (clickjacking) headers | Both | Fixed, verified on live |
+| 7 | An event could be marked Completed before it started, which hid it from the public lists | Both (seen in live data) | Fixed, verified on live; live event corrected |
 | 8 | Old local database was missing tables and columns added later | Local | Fixed (upgrade script) |
 
 ---
@@ -113,7 +113,7 @@ Every test was run with the same steps on both sites. Anything created on live w
 
 **Re-tested locally:** setting an upcoming event to Completed is refused with the message above. Re-saving a past completed event still works.
 
-**Live data:** the event above still needs fixing by hand. Until it is set back to Published, or its date is corrected, the new rule will refuse to save any edit to it.
+**Live data:** fixed on 11 December 2026. The event was set back to **Published**, with its date and 3 registrations unchanged, and it is back in the public list. Set it to Completed after it ends on 19 December to issue certificates.
 
 ## 8. Old local database missing later changes (local only)
 
@@ -153,16 +153,17 @@ No differences between local and live in any of these:
 - InfinityFree answers the first request from a new browser with a JavaScript cookie check page. It returns status 200 and has no `<!DOCTYPE>`, which Firefox reports as "Quirks Mode". With the cookie set, live behaves like local.
 - The `NS_BINDING_ABORTED` font requests in the logs are requests cancelled by navigating away.
 
-## What to do on the live site
+## Deployment and live verification
 
-1. **Run the migration first.** In phpMyAdmin, select the live database, open the **SQL** tab, paste `database/migrations/2026-12-11_event_pending_review.sql` and click **Go**. It only adds the new status value; no data changes. Without it, saving an event as Pending review fails on live.
-2. **Upload these files** from `htdocs/` to the same paths on the server:
-   - `admin/events/approvals.php` (new)
-   - `admin/events/create.php`, `admin/events/edit.php`, `admin/events/index.php`
-   - `admin/index.php`, `admin/login.php`
-   - `assets/css/style.css`
-   - `includes/admin/event_fields.php`, `includes/admin_header.php`, `includes/admin_tools.php`, `includes/bootstrap.php`, `includes/events.php`, `includes/header.php`, `includes/helpers.php`, `includes/validation.php`
+Done on 11 December 2026:
 
-   Do **not** upload `config/config.php` from another computer. Live has its own.
-3. **Check:** log in as `arms.admin@explicit.test`. "Event approvals" should be in the sidebar, and the Status dropdown on Create event should include "Pending review".
-4. **Fix the live data for bug #7:** edit "Intro to Web Development with PHP and MySQL" and set it back to Published, or correct its date.
+1. Ran `database/migrations/2026-12-11_event_pending_review.sql` on the live database in phpMyAdmin.
+2. Merged pull request #5. The new GitHub Actions workflow (`.github/workflows/deploy.yml`) uploaded `htdocs/` to InfinityFree over FTP. It does not upload `config/config.php`, `test-db.php` or user uploads.
+3. Re-tested on live with `TEST-` records, all deleted afterwards:
+   - Bugs 1 to 7 behave as described above.
+   - The ARMS admin cannot approve an EXPLICIT event (403).
+   - `test-db.php` is not on the server.
+   - A full crawl as guest, student, ARMS admin and super admin found no PHP errors, broken pages or console errors.
+4. Set the bug #7 event back to Published.
+
+**From now on:** any change to `htdocs/` merged into `main` is uploaded to live automatically. Database changes are not: run any new file in `database/migrations/` in phpMyAdmin **before** merging the code that needs it.
