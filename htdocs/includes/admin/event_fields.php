@@ -31,6 +31,9 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
                     </option>
                 <?php endforeach; ?>
             </select>
+            <?php if (array_filter($orgOptions, static fn ($o) => (int) $o['is_active'] !== 1)): ?>
+                <p class="form-hint">Events of an organization marked (inactive) are hidden from the public site, even when published, until a super admin activates the organization.</p>
+            <?php endif; ?>
             <?= field_error($errors, 'organization_id') ?>
         </div>
         <div class="form-group">
@@ -109,11 +112,12 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
         </div>
         <div>
             <div class="form-group">
-                <label for="requires_approval">Registrations</label>
-                <select class="select" id="requires_approval" name="requires_approval">
+                <label for="requires_approval">Student registrations</label>
+                <select class="select" id="requires_approval" name="requires_approval" aria-describedby="requires_approval-hint">
                     <option value="0"<?= $approval !== '1' ? ' selected' : '' ?>>Approved automatically</option>
-                    <option value="1"<?= $approval === '1' ? ' selected' : '' ?>>Need admin approval</option>
+                    <option value="1"<?= $approval === '1' ? ' selected' : '' ?>>Each registration needs officer approval</option>
                 </select>
+                <p class="form-hint" id="requires_approval-hint">About student sign-ups, approved under Registrations. To have the event itself approved, set Status to Pending review.</p>
             </div>
             <div class="form-group">
                 <label for="status">Status <span class="required" aria-hidden="true">*</span></label>
@@ -123,7 +127,7 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
                         <option value="<?= e($value) ?>"<?= $value === $selectedStatus ? ' selected' : '' ?>><?= e($label) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <p class="form-hint" id="status-hint">Only published events appear on the public site.</p>
+                <p class="form-hint" id="status-hint">Only published events appear on the public site. Pending review sends the event to Event approvals, where an admin of its organization or a super admin publishes it. Completed is only allowed once the event has started.</p>
                 <?= field_error($errors, 'status') ?>
             </div>
         </div>

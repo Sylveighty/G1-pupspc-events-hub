@@ -51,9 +51,11 @@ $pager = paginate((int) $stmt->fetchColumn(), EVENTS_PER_PAGE);
 
 $stmt = db()->prepare(
     "SELECT ev.id, ev.title, ev.start_at, ev.capacity, ev.status, ev.registration_deadline,
-            o.acronym, c.name AS category, v.name AS venue,
+            o.acronym, o.is_active AS org_active, c.name AS category, v.name AS venue,
             (SELECT COUNT(*) FROM registrations r
-             WHERE r.event_id = ev.id AND r.status IN ('pending', 'approved')) AS taken
+             WHERE r.event_id = ev.id AND r.status IN ('pending', 'approved')) AS taken,
+            (SELECT COUNT(*) FROM registrations r
+             WHERE r.event_id = ev.id AND r.status = 'pending') AS pending
      FROM events ev
      JOIN organizations o ON o.id = ev.organization_id
      JOIN categories c ON c.id = ev.category_id
@@ -159,9 +161,22 @@ require __DIR__ . '/../../includes/admin_header.php';
                             </td>
                             <td class="nowrap"><?= e(format_datetime($ev['start_at'])) ?></td>
                             <td><?= e($ev['venue']) ?></td>
-                            <td><span class="badge badge-<?= e($ev['status']) ?>"><?= e(EVENT_STATUSES[$ev['status']]) ?></span></td>
-                            <td class="num"><?= e($ev['taken']) ?> / <?= e($ev['capacity']) ?></td>
+                            <td>
+                                <span class="badge badge-<?= e($ev['status']) ?>"><?= e(EVENT_STATUSES[$ev['status']]) ?></span>
+                                <?php if ((int) $ev['org_active'] !== 1 && $ev['status'] !== 'draft'): ?>
+                                    <br><span class="badge badge-cancelled" title="<?= e($ev['acronym']) ?> is inactive, so its events are not shown to students.">Hidden: org inactive</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="num">
+                                <?= e($ev['taken']) ?> / <?= e($ev['capacity']) ?>
+                                <?php if ((int) $ev['pending'] > 0): ?><br><span class="badge badge-pending"><?= e($ev['pending']) ?> pending</span><?php endif; ?>
+                            </td>
                             <td class="actions">
+                                <?php if ($ev['status'] === 'pending_review'): ?>
+                                    <a class="btn btn-sm btn-primary" href="<?= e(url('admin/events/approvals.php')) ?>">Review</a>
+                                <?php elseif ($ev['status'] !== 'draft'): ?>
+                                    <a class="btn btn-sm" href="<?= e(url('admin/registrations.php?event_id=' . $ev['id'])) ?>">Registrations</a>
+                                <?php endif; ?>
                                 <a class="btn btn-sm" href="<?= e(url('admin/events/edit.php?id=' . $ev['id'])) ?>">Edit</a>
                                 <form class="inline-form" method="post" action="<?= e(url('admin/events/delete.php')) ?>"
                                       data-confirm="Delete &quot;<?= e($ev['title']) ?>&quot;? This cannot be undone.">

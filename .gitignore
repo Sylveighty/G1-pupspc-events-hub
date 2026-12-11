@@ -26,3 +26,6 @@ desktop.ini
 
 # Claude Code worktrees
 .claude/worktrees/
+
+# Playwright MCP test output (logs, screenshots, test scripts)
+.playwright-mcp/

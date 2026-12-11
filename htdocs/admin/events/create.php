@@ -26,7 +26,7 @@ if ($orgOptions && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             delete_uploaded_file($data['new_banner']);
             throw $ex;
         }
-        flash('success', 'Event "' . $data['title'] . '" created.');
+        flash('success', 'Event "' . $data['title'] . '" created.' . event_saved_note($data, $orgOptions));
         redirect('admin/events/index.php');
     }
 }

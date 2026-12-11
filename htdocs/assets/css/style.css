@@ -290,7 +290,7 @@ legend { padding: 0 6px; font-weight: 600; }
 a.badge:hover { text-decoration: underline; }
 .badge-open, .badge-published { color: var(--success); background: var(--success-subtle); }
 .badge-approved { color: var(--text-info); background: var(--primary-subtle); }
-.badge-pending, .badge-approval { color: var(--warning); background: var(--warning-subtle); }
+.badge-pending, .badge-approval, .badge-pending_review { color: var(--warning); background: var(--warning-subtle); }
 .badge-waitlisted { color: var(--plum); background: var(--accent-subtle); }
 .badge-rejected, .badge-full { color: var(--error); background: var(--error-subtle); }
 .badge-attended, .badge-completed { color: var(--plum); background: var(--plum-subtle); }
@@ -525,6 +525,7 @@ a.badge:hover { text-decoration: underline; }
 .admin-nav a { display: block; padding: 10px var(--s-3); font-weight: 600; text-align: center; color: var(--text); text-decoration: none; background: var(--surface-tertiary); border-radius: var(--radius-sm); }
 .admin-nav a:hover { background: var(--surface-tertiary-hover); }
 .admin-nav a[aria-current="page"] { color: var(--text-onbrand); background: var(--primary); }
+.nav-count { display: inline-block; min-width: 1.5em; margin-left: 4px; padding: 0 6px; font-size: .75rem; line-height: 1.5; color: var(--text-onbrand); background: var(--warning); border-radius: 999px; }
 .admin-nav .admin-nav-plain a { text-align: left; padding: 6px 0; font-weight: 400; background: none; }
 .admin-nav .admin-nav-plain a:hover { color: var(--primary); text-decoration: underline; }
 .admin-nav .admin-nav-plain a[aria-current="page"] { color: var(--primary); font-weight: 600; background: none; }

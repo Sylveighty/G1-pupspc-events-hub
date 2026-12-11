@@ -148,7 +148,7 @@ function organization_from_post(?array $existing): array
 }
 
 const EVENT_BANNER_MAX_BYTES = 2097152;
-const EVENT_STATUSES = ['draft' => 'Draft', 'published' => 'Published', 'cancelled' => 'Cancelled', 'completed' => 'Completed'];
+const EVENT_STATUSES = ['draft' => 'Draft', 'pending_review' => 'Pending review', 'published' => 'Published', 'cancelled' => 'Cancelled', 'completed' => 'Completed'];
 
 /**
  * Organizations the logged-in admin may pick for an event. Super admins get every
@@ -175,6 +175,23 @@ function event_org_options(?int $includeOrgId = null): array
     );
     $stmt->execute($ids);
     return $stmt->fetchAll();
+}
+
+/**
+ * Extra sentence for the "event saved" message: where a pending event goes, and
+ * a warning when a published event will not show because its org is inactive.
+ */
+function event_saved_note(array $data, array $orgOptions): string
+{
+    if ($data['status'] === 'pending_review') {
+        return ' It is waiting for approval under Event approvals and stays hidden until approved.';
+    }
+    foreach ($orgOptions as $o) {
+        if ((int) $o['id'] === $data['organization_id'] && (int) $o['is_active'] !== 1 && $data['status'] === 'published') {
+            return ' Note: ' . $o['acronym'] . ' is inactive, so this event is hidden from the public site until a super admin activates the organization.';
+        }
+    }
+    return '';
 }
 
 /** Pending plus approved registrations: the seats an event has already given out. */
@@ -269,6 +286,10 @@ function event_from_post(?array $existing, array $orgOptions): array
 
     if (!isset(EVENT_STATUSES[$data['status']])) {
         $errors['status'] = 'Choose a status.';
+    } elseif ($data['status'] === 'completed' && !isset($errors['start_at']) && strtotime($data['start_at']) > time()) {
+        // A completed event leaves the upcoming list and can issue certificates, so it must have started.
+        $errors['status'] = 'An event can only be marked Completed once it has started ('
+            . format_datetime($data['start_at']) . ').';
     }
 
     $data['banner_path'] = $existing['banner_path'] ?? null;
