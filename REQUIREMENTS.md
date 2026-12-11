@@ -49,14 +49,14 @@
 |---|---|---|
 | **Guest** (not logged in) | n/a | View home page, browse published events, view event details, register an account, log in |
 | **Student / Member** | Self-registration | Everything a guest can, plus: register for events, cancel own registration, view own tickets (QR), view own registration history and status, download own certificates, edit own profile, change own password |
-| **Super Admin** (EXPLICIT site administrators) | Seeded in DB or promoted by another super admin | Everything in the admin panel (Section 5) across **all** organizations, plus managing organizations and assigning org admins. Cannot be created through public registration |
-| **Org Admin** (officer of one org) | Assigned by a super admin (Stage 13) | Admin panel features limited to **their own organization's** events, registrations, check-in and certificates. Cannot manage organizations, categories, venues, or users |
+| **Super Admin** (EXPLICIT site administrators) | Seeded in DB or promoted by another super admin | Everything in the admin panel (Section 5) across **all** organizations, plus managing organizations, assigning org admins, and approving events submitted for review. Cannot be created through public registration |
+| **Org Admin** (officer of one org) | Assigned by a super admin (Stage 13) | Admin panel features limited to **their own organization's** events, registrations, check-in and certificates. Submits events for approval but cannot publish them. Cannot manage organizations, categories, venues, or users |
 
 At launch, EXPLICIT officers use **Super Admin** accounts, so the site behaves like a single-org system. The Org Admin role is wired into the schema and guards from Stage 1 but only gets its own UI in Stage 13.
 
 Access rules (all enforced **server-side**, not just by hiding links):
 - Every page under `/admin/` requires a logged-in user with `role` in (`super_admin`, `org_admin`). Others are redirected to the admin login with an error message.
-- Super-admin-only pages (organizations, categories, venues, users) use a `require_super_admin()` guard.
+- Super-admin-only pages (organizations, categories, venues, users, event approvals) use a `require_super_admin()` guard.
 - For org admins, every admin query on events, registrations, check-ins and certificates is filtered by the org IDs they are assigned to, and every ID-based action verifies the record belongs to one of those orgs (otherwise 403). Implement this through one helper (e.g., `admin_org_ids()` / `can_manage_event($eventId)`) so it is never forgotten in individual pages.
 - Every student page (My Registrations, Profile, Certificates, Ticket) requires login.
 - A student may only view, cancel, or download **their own** registrations, tickets, and certificates. Every request that takes an ID must verify ownership against `$_SESSION['user_id']`, otherwise return a 403 page.
@@ -77,7 +77,9 @@ Access rules (all enforced **server-side**, not just by hiding links):
 - `org.php?slug=explicit`: org profile with logo, description, and that org's upcoming and past events.
 
 ### 4.2 Events list
-- Shows only events with `status = 'published'`, upcoming first.
+- Upcoming events: only `status = 'published'`, soonest first.
+- Past events: `published` or `completed` events whose start has passed, since officers mark finished events as completed (project owner's decision, see docs/AUDIT-REPORT.md).
+- Events of inactive organizations never show.
 - Search by title or keyword.
 - Filter by organization, category, and "upcoming / past". (The organization filter only shows when more than one org is active.)
 - Pagination (e.g., 9 per page).
@@ -107,7 +109,7 @@ On success:
 - Show a success message and redirect to the ticket page.
 
 ### 4.5 My Registrations
-- List of the user's registrations with event title, date, status badge (pending / approved / rejected / cancelled / attended), and actions.
+- List of the user's registrations with event title, date, status badge (pending / approved / waitlisted / rejected / cancelled / attended), and actions.
 - Cancel registration (only before the event starts and only if pending or approved), with a confirmation prompt.
 - Re-registering after cancelling is allowed if slots and deadline still permit.
 
@@ -141,14 +143,14 @@ The admin panel is a section of the same site at `/admin/`, with its own login p
 
 ### 5.2 Dashboard
 Must show real data from the database (super admins see all orgs, with an org filter; org admins see only their own orgs):
-- Total users, total published events, upcoming events count, total registrations, pending registrations count
+- Total users (super admins only), events awaiting approval, total published events, upcoming events count, total registrations, pending registrations count
 - Table of the next 5 upcoming events with registered / capacity
 - Recent registrations (latest 10)
 - Optional: Chart.js chart of registrations per event or per month
 
 ### 5.3 Event management (full CRUD)
 - List all events (any status) with search, filter by organization, status and category, and pagination.
-- Create / edit event: organizing organization (super admins pick from active orgs, defaulting to EXPLICIT; org admins can only pick their own orgs), title, description, category, venue, start date/time, end date/time, registration deadline, capacity, requires approval (yes/no), banner image upload, status (draft / published / cancelled / completed).
+- Create / edit event: organizing organization (super admins pick from active orgs, defaulting to EXPLICIT; org admins can only pick their own orgs), title, description, category, venue, start date/time, end date/time, registration deadline, capacity, requires approval (yes/no), banner image upload, status (draft / pending review / published / cancelled / completed). Org admins cannot choose Published, except to keep an event that is already published; they submit with Pending review (see Section 13, Event approvals). Completed is only allowed once the event has started.
 - Delete event, with a confirmation prompt. If the event has registrations, block hard delete and suggest cancelling instead (or soft delete).
 - Validation:
   - Required fields present; title 3 to 150 characters
@@ -268,7 +270,8 @@ All tables use `InnoDB`, `utf8mb4`, and foreign keys.
 - `capacity` INT NOT NULL
 - `requires_approval` TINYINT(1) NOT NULL DEFAULT 0
 - `banner_path` VARCHAR(255) NULL
-- `status` ENUM('draft','published','cancelled','completed') NOT NULL DEFAULT 'draft'
+- `status` ENUM('draft','pending_review','published','cancelled','completed') NOT NULL DEFAULT 'draft'
+- `review_note` VARCHAR(500) NULL (why a super admin returned the event to draft; cleared on approval)
 - `created_by` INT FK -> users.id (ON DELETE SET NULL, nullable)
 - `created_at`, `updated_at`
 
@@ -276,7 +279,7 @@ All tables use `InnoDB`, `utf8mb4`, and foreign keys.
 - `id` INT PK
 - `event_id` INT FK -> events.id (ON DELETE RESTRICT)
 - `user_id` INT FK -> users.id (ON DELETE CASCADE)
-- `status` ENUM('pending','approved','rejected','cancelled') NOT NULL
+- `status` ENUM('pending','approved','rejected','cancelled','waitlisted') NOT NULL
 - `ticket_code` VARCHAR(12) UNIQUE NOT NULL
 - `registered_at` DATETIME DEFAULT CURRENT_TIMESTAMP
 - `checked_in_at` DATETIME NULL
@@ -288,8 +291,8 @@ All tables use `InnoDB`, `utf8mb4`, and foreign keys.
 - `certificate_no` VARCHAR(30) UNIQUE NOT NULL (org acronym prefix, e.g., `EXPLICIT-2026-000123`)
 - `issued_at` DATETIME DEFAULT CURRENT_TIMESTAMP
 
-**announcements** (optional)
-- `id`, `title`, `body`, `is_visible`, `created_by` FK -> users.id, `created_at`
+**announcements**
+- `id`, `organization_id` FK -> organizations.id (nullable: NULL means site-wide), `title`, `body`, `is_visible`, `created_by` FK -> users.id, `created_at`, `updated_at`
 
 ### 6.2 Relationships (for the ERD)
 - users 1 : N registrations
@@ -298,6 +301,7 @@ All tables use `InnoDB`, `utf8mb4`, and foreign keys.
 - venues 1 : N events
 - organizations 1 : N events
 - users M : N organizations through org_admins (org admins and the orgs they manage)
+- organizations 1 : N announcements (an announcement with no organization is site-wide)
 - users (admin) 1 : N events (created_by)
 - registrations 1 : 0..1 certificates
 
