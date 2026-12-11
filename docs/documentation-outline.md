@@ -177,7 +177,26 @@ Screenshots 1–6, 8, 9, 11 and 14 are from the live site. 7, 10, 12 and 13 are 
 
 ---
 
-## 7. Demo accounts
+## 7. Security measures
+
+All of these are enforced on the server, not just in the browser.
+
+- **Passwords** are stored as `password_hash()` (bcrypt) and never in plain text. A password must be at least 8 characters with a letter and a number. Admin password resets show a one-time temporary password on screen instead of emailing it.
+- **SQL injection** is prevented by using PDO prepared statements for every query; user input is always a bound parameter, never built into the SQL string.
+- **Cross-site scripting (XSS)** is prevented by escaping all output through a single `e()` helper (`htmlspecialchars`).
+- **CSRF**: every form carries a per-session token that is checked on submit. All state-changing actions are POST only. A missing or wrong token is rejected with a 403.
+- **Sessions**: cookies are `HttpOnly`, `SameSite=Lax` and `Secure` over HTTPS; the session ID is regenerated on login and logout; and a session is wiped after 30 minutes of inactivity.
+- **Access control**: reusable guards (`require_login`, `require_admin`, `require_super_admin`) protect every admin page, and org admins are scoped to their own organizations' records through one shared helper, so one org admin cannot see or change another organization's events, registrations or certificates.
+- **Login protection**: a generic "invalid email or password" message, plus a lockout for 5 minutes after 5 failed attempts, counted both per session and per account in the database so clearing cookies does not reset it.
+- **File uploads**: banners and logos are checked by their real file type (not the file name), capped at 2 MB (1 MB for logos), and saved under a random name. The uploads folder has the PHP engine turned off, so an uploaded file can never run as code.
+- **HTTP headers**: `Content-Security-Policy` (scripts run only from the site or a per-request nonce), `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`. Visitors on `http://` are redirected to `https://`.
+- Database credentials live in `config/config.php`, which is outside version control, and direct web access to the config and include files is denied.
+
+The team also ran a self-penetration test of the live site (SQL injection, XSS, CSRF, privilege escalation, file and directory exposure) and found no exploitable issues.
+
+---
+
+## 8. Demo accounts
 
 All demo data is fictional.
 
