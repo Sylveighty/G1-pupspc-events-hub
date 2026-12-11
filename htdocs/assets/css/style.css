@@ -379,7 +379,17 @@ a.badge:hover { text-decoration: underline; }
 .poster-title { display: block; margin-bottom: var(--s-4); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1.2; }
 .poster-when { display: block; padding: var(--s-2) var(--s-3); color: var(--text); background: var(--surface); border-radius: var(--radius-sm); }
 .poster-when small { display: block; color: var(--text-secondary); font-size: .875rem; }
-@media (prefers-reduced-motion: reduce) { .poster { transform: none; transition: none; } }
+/* Upcoming events stacked in one cell; main.js fades between them. The cell takes
+   the tallest poster's height so the layout does not jump between events. */
+.poster-deck { display: grid; }
+.poster-deck .poster {
+    grid-area: 1 / 1; display: flex; flex-direction: column;
+    opacity: 0; visibility: hidden;
+    transition: transform .2s ease, opacity .6s ease, visibility 0s linear .6s;
+}
+.poster-deck .poster.is-active { opacity: 1; visibility: visible; transition: transform .2s ease, opacity .6s ease; }
+.poster-deck .poster-when { margin-top: auto; }
+@media (prefers-reduced-motion: reduce) { .poster, .poster-deck .poster { transform: none; transition: none; } }
 
 .steps { display: grid; gap: var(--s-4); margin: 0; padding: 0; list-style: none; counter-reset: step; }
 @media (min-width: 640px) { .steps { grid-template-columns: repeat(2, 1fr); } }
