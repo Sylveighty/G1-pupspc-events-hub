@@ -50,6 +50,18 @@ function json_response(array $data, int $status = 200): void
 }
 
 /**
+ * Render a template file to a string with the given variables, e.g. one table
+ * row to send back in a JSON answer.
+ */
+function render_partial(string $file, array $vars): string
+{
+    extract($vars, EXTR_SKIP);
+    ob_start();
+    require APP_ROOT . '/' . ltrim($file, '/');
+    return (string) ob_get_clean();
+}
+
+/**
  * Data attributes for <body> that main.js reads: the site base path, and for a
  * signed-in user the idle timeout and an opaque per-user key (the service
  * worker drops cached tickets when it changes).

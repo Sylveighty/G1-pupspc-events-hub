@@ -234,9 +234,42 @@
     // ---------- Forms sent in the background ----------
     // <form data-ajax> posts with fetch and the server answers with JSON. Without
     // JavaScript, or if the answer is not JSON, the form submits normally.
+    // The answer can carry the form's updated table row ("row": HTML, or null when
+    // the row should go) and new HTML for live regions ("regions": {id: html}).
+    // Those are applied directly; otherwise the page is fetched again and redrawn.
+    var applyAnswer = function (data, form) {
+        var row = form.closest('tr[data-row-id]');
+        if (!('row' in data) && !data.regions) { return false; }
+        if ('row' in data && !row) { return false; }
+        var tbody = row ? row.parentNode : null;
+        if (row && data.row === null && tbody.children.length === 1) { return false; } // last row: redraw for the empty state
+        withTransition(function () {
+            if (row && 'row' in data) {
+                if (data.row === null) {
+                    row.remove();
+                    var table = tbody.closest('table');
+                    if (table) { table.setAttribute('tabindex', '-1'); table.focus({ preventScroll: true }); }
+                } else {
+                    var holder = document.createElement('tbody');
+                    holder.innerHTML = data.row.trim();
+                    var fresh = holder.firstElementChild;
+                    row.replaceWith(fresh);
+                    enhanceTables(document);
+                    var next = fresh.querySelector('button, a');
+                    if (next) { next.focus({ preventScroll: true }); }
+                }
+            }
+            Object.keys(data.regions || {}).forEach(function (id) {
+                var region = document.getElementById(id);
+                if (region) { region.innerHTML = data.regions[id]; }
+            });
+        });
+        return true;
+    };
     var ajaxHandlers = {
-        refresh: function (data) {
+        refresh: function (data, form) {
             toast(data.message, data.ok ? 'success' : 'error');
+            if (applyAnswer(data, form)) { return null; }
             return fetchPage(window.location.href).then(function (doc) {
                 withTransition(function () { swapRegions(doc); });
             });
