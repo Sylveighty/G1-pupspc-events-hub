@@ -50,7 +50,7 @@
 | **Guest** (not logged in) | n/a | View home page, browse published events, view event details, register an account, log in |
 | **Student / Member** | Self-registration | Everything a guest can, plus: register for events, cancel own registration, view own tickets (QR), view own registration history and status, download own certificates, edit own profile, change own password |
 | **Super Admin** (EXPLICIT site administrators) | Seeded in DB or promoted by another super admin | Everything in the admin panel (Section 5) across **all** organizations, plus managing organizations, assigning org admins, and approving events submitted for review. Cannot be created through public registration |
-| **Org Admin** (officer of one org) | Assigned by a super admin (Stage 13) | Admin panel features limited to **their own organization's** events, registrations, check-in and certificates. Submits events for approval but cannot publish them. Edits their own organization's profile (My organization). Cannot manage organizations, categories, venues, or users |
+| **Org Admin** (officer of one org) | Assigned by a super admin (Stage 13), from an existing account or a new one the super admin creates | Admin panel features limited to **their own organization's** events, registrations, check-in and certificates. Submits events for approval but cannot publish them. Edits their own organization's profile (My organization). Cannot manage organizations, categories, venues, or users |
 
 At launch, EXPLICIT officers use **Super Admin** accounts, so the site behaves like a single-org system. The Org Admin role is wired into the schema and guards from Stage 1 but only gets its own UI in Stage 13.
 
@@ -165,6 +165,7 @@ Must show real data from the database (super admins see all orgs, with an org fi
 - Block deleting an org that has events; suggest deactivating instead.
 - EXPLICIT is the seeded default org.
 - (Stage 13) Assign and remove org admins for each org.
+- Create an org admin account for an officer who has not registered (see Section 13, Creating org admin accounts).
 
 ### 5.4 Category and venue management (super admin only, CRUD)
 - Add, edit, delete categories (unique name).
@@ -563,3 +564,4 @@ Added after Stage 13, with the project owner's approval. They follow the same ru
 - **Login lockout per account.** On top of the per-session limit, failed logins are counted in `login_throttle` per account (or per typed identifier when no account matches), so clearing cookies does not reset it. 5 failures lock for 5 minutes. A super admin's password reset clears the lock. Both login pages tell users to ask a site administrator when they forget their password.
 - **Event approvals (super admins only).** Org admins submit an event by saving it as Pending review (`events.status = 'pending_review'`). They cannot publish on their own, but can keep Published on an event that is already published. On Admin > Event approvals, a super admin either approves (publishes) the event or returns it to draft with a required note of up to 500 characters (`events.review_note`) saying what to change. The org admin sees the note on the Events list and the edit form. Approving clears it.
 - **My organization (org admins).** `/admin/my-organization.php` lets an org admin edit their own organization's public profile: full name, course or college, description and logo (same rules as Section 5.3a). The acronym, which sets the profile address and certificate numbers, and the Active setting stay with super admins. An org admin of several organizations picks one; any other organization gets 403. Super admins are sent to Organizations instead.
+- **Creating org admin accounts (super admins).** On an organization's page, "Create an org admin account" opens `/admin/organizations/new-admin.php?org=ID`. It takes the same fields and checks as registration (full name, email, student number, course and section), creates the account with role `org_admin`, and assigns it to that organization in one transaction. The password is a temporary one shown once on the user's page, the same way as a password reset (Section 5.8, no email). The officer changes it under Profile. An email or student number that already has an account is refused with a hint to assign that account instead. Only org admins can be created here; super admins are still only seeded or promoted.

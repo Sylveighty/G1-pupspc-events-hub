@@ -97,6 +97,7 @@ require __DIR__ . '/../../includes/admin_header.php';
         </div>
         <button class="btn btn-primary" type="submit" name="action" value="assign">Assign</button>
     </form>
+    <p>No account yet? <a href="<?= e(url('admin/organizations/new-admin.php?org=' . $org['id'])) ?>">Create an org admin account</a> for <?= e($org['acronym']) ?>.</p>
 </section>
 
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>
