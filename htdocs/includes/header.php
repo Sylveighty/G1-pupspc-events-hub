@@ -25,7 +25,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/style.css')) ?>">
-    <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
+    <?= head_boot_script() ?>
     <script src="<?= e(asset_url('assets/js/main.js')) ?>" defer></script>
 </head>
 <body<?= body_data_attrs() ?>>
@@ -59,6 +59,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
                     <?php endif; ?>
                 </ul>
                 <ul class="nav-list nav-account">
+                    <li class="js-only"><button class="link-button theme-toggle js-only" type="button" data-theme-toggle>Theme: Auto</button></li>
                     <?php if ($isLoggedIn): ?>
                         <?php if (is_admin()): ?>
                             <li><a class="btn btn-sm" href="<?= e(url('admin/index.php')) ?>">Officer panel</a></li>

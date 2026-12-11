@@ -53,7 +53,7 @@ if ($crumbOrgIds) {
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/style.css')) ?>">
-    <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
+    <?= head_boot_script() ?>
     <script src="<?= e(asset_url('assets/js/main.js')) ?>" defer></script>
 </head>
 <body class="admin"<?= body_data_attrs() ?>>
@@ -92,6 +92,7 @@ if ($crumbOrgIds) {
                 <p>Signed in as <?= e($_SESSION['user_name'] ?? '') ?></p>
             <?php endif; ?>
             <p><a href="<?= e(url('index.php')) ?>">View public site</a></p>
+            <button class="link-button theme-toggle js-only" type="button" data-theme-toggle>Theme: Auto</button>
             <?php if (isset($_SESSION['user_id'])): ?>
                 <form class="inline-form" method="post" action="<?= e(url('admin/logout.php')) ?>">
                     <?= csrf_field() ?>

@@ -35,7 +35,7 @@ $signedInStudent = is_logged_in() ? current_user() : null;
     <link rel="icon" type="image/png" href="<?= e(url('assets/img/favicon-32.png')) ?>" sizes="32x32">
     <link rel="apple-touch-icon" href="<?= e(url('assets/img/apple-touch-icon.png')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/style.css')) ?>">
-    <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
+    <?= head_boot_script() ?>
     <script src="<?= e(asset_url('assets/js/main.js')) ?>" defer></script>
 </head>
 <body class="admin"<?= body_data_attrs() ?>>
