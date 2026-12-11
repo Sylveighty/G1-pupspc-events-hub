@@ -153,6 +153,22 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
                 <p class="form-hint"><strong>Choose the image again.</strong> Files are not kept when the form has errors.</p>
             <?php endif; ?>
             <?= field_error($errors, 'banner') ?>
+
+            <?php // Filled in by main.js; without JavaScript, cards use the full banner. ?>
+            <div class="banner-crop" data-banner-crop<?= !empty($event['banner_path']) ? ' data-src="' . e(url($event['banner_path'])) . '"' : '' ?> hidden>
+                <p class="banner-crop-title">Card crop</p>
+                <p class="form-hint" id="banner-crop-hint">
+                    How the banner looks on the smaller event cards in Discover and other lists. Drag the image or use the
+                    arrow keys to move it, and the slider to zoom. The full image is still used on the home page and the event page.
+                    <?= !empty($event['banner_card_path']) ? 'Moving or zooming replaces the current crop.' : '' ?>
+                </p>
+                <div class="banner-crop-frame" tabindex="0" role="group" aria-label="Card crop: drag or use the arrow keys to move the image" aria-describedby="banner-crop-hint">
+                    <img alt="" draggable="false">
+                </div>
+                <label for="banner-crop-zoom">Zoom</label>
+                <input id="banner-crop-zoom" type="range" min="1" max="3" step="0.01" value="1">
+                <input type="file" name="banner_card" accept="image/jpeg,image/webp" hidden>
+            </div>
         </div>
     </fieldset>
 

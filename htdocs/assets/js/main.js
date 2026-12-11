@@ -739,27 +739,188 @@
     })();
 
     // ---------- Home page featured events ----------
-    // <div data-poster-deck> holds one .poster per upcoming event; the first starts
-    // .is-active. Cycle through them, pausing while the pointer or focus is on the
-    // deck or the tab is hidden. Reduced motion keeps the first one in place.
+    // Each [data-rotate] in .stage (the images and the posters) holds one child per
+    // upcoming event, in the same order; the first starts .is-active. Advance them
+    // together, pausing while the pointer or focus is in .stage or the tab is
+    // hidden. Reduced motion keeps the first event in place.
     (function () {
-        var deck = document.querySelector('[data-poster-deck]');
-        if (!deck || reduceMotion) { return; }
-        var posters = deck.querySelectorAll('.poster');
-        if (posters.length < 2) { return; }
+        var stage = document.querySelector('.stage');
+        if (!stage || reduceMotion) { return; }
+        var groups = Array.prototype.map.call(stage.querySelectorAll('[data-rotate]'), function (g) { return g.children; });
+        var count = groups.length ? groups[0].length : 0;
+        if (count < 2) { return; }
         var current = 0;
         var hovering = false;
         var focused = false;
         window.setInterval(function () {
             if (hovering || focused || document.hidden) { return; }
-            posters[current].classList.remove('is-active');
-            current = (current + 1) % posters.length;
-            posters[current].classList.add('is-active');
+            var next = (current + 1) % count;
+            groups.forEach(function (items) {
+                if (items[current]) { items[current].classList.remove('is-active'); }
+                if (items[next]) { items[next].classList.add('is-active'); }
+            });
+            current = next;
         }, 6000);
-        deck.addEventListener('mouseenter', function () { hovering = true; });
-        deck.addEventListener('mouseleave', function () { hovering = false; });
-        deck.addEventListener('focusin', function () { focused = true; });
-        deck.addEventListener('focusout', function () { focused = false; });
+        stage.addEventListener('mouseenter', function () { hovering = true; });
+        stage.addEventListener('mouseleave', function () { hovering = false; });
+        stage.addEventListener('focusin', function () { focused = true; });
+        stage.addEventListener('focusout', function () { focused = false; });
+    })();
+
+    // ---------- Banner crop for event cards ----------
+    // The event form's [data-banner-crop] shows the banner in a 16:7 frame (the
+    // event card shape). Dragging, arrow keys and the zoom slider pick the part
+    // to keep; it is drawn to a canvas and put in the hidden banner_card file
+    // input, which the server stores next to the full banner. A card image is
+    // only sent for a new banner or when the officer moves the crop.
+    (function () {
+        var box = document.querySelector('[data-banner-crop]');
+        if (!box || !window.DataTransfer || !window.HTMLCanvasElement || !HTMLCanvasElement.prototype.toBlob) { return; }
+        var form = box.closest('form');
+        var fileInput = form.querySelector('input[name="banner"]');
+        var removeBox = form.querySelector('input[name="remove_banner"]');
+        var cardInput = box.querySelector('input[name="banner_card"]');
+        var frame = box.querySelector('.banner-crop-frame');
+        var img = frame.querySelector('img');
+        var zoomInput = box.querySelector('input[type="range"]');
+        var existing = box.getAttribute('data-src');
+        var OUT_W = 1200;
+        var OUT_H = 525;
+        var cx = 0;
+        var cy = 0;
+        var zoom = 1;
+        var ready = false;
+        var objectUrl = null;
+        var exportToken = 0;
+        var keyTimer = null;
+
+        // Screen pixels per image pixel: "cover" the frame, times the zoom.
+        var scale = function () {
+            return Math.max(frame.clientWidth / img.naturalWidth, frame.clientHeight / img.naturalHeight) * zoom;
+        };
+        // cx/cy is the image point at the frame's centre; keep the frame inside the image.
+        var render = function () {
+            if (!ready) { return; }
+            var s = scale();
+            var halfW = frame.clientWidth / s / 2;
+            var halfH = frame.clientHeight / s / 2;
+            cx = Math.min(Math.max(cx, halfW), img.naturalWidth - halfW);
+            cy = Math.min(Math.max(cy, halfH), img.naturalHeight - halfH);
+            img.style.width = img.naturalWidth * s + 'px';
+            img.style.height = img.naturalHeight * s + 'px';
+            img.style.transform = 'translate(' + (frame.clientWidth / 2 - cx * s) + 'px, ' + (frame.clientHeight / 2 - cy * s) + 'px)';
+        };
+        var exportCard = function () {
+            if (!ready) { return; }
+            var sw = frame.clientWidth / scale();
+            var sh = sw * OUT_H / OUT_W;
+            var canvas = document.createElement('canvas');
+            canvas.width = OUT_W;
+            canvas.height = OUT_H;
+            var ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, OUT_W, OUT_H);
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, OUT_W, OUT_H);
+            var token = ++exportToken;
+            var store = function (blob) {
+                if (token !== exportToken || !blob) { return; }
+                var dt = new DataTransfer();
+                dt.items.add(new File([blob], blob.type === 'image/webp' ? 'card.webp' : 'card.jpg', { type: blob.type }));
+                cardInput.files = dt.files;
+            };
+            // WebP where the browser can encode it, otherwise JPEG.
+            canvas.toBlob(function (blob) {
+                if (blob && blob.type === 'image/webp') { store(blob); } else { canvas.toBlob(store, 'image/jpeg', 0.85); }
+            }, 'image/webp', 0.85);
+        };
+        var clearCard = function () {
+            exportToken++;
+            cardInput.value = '';
+        };
+        var load = function (src, sendCard) {
+            ready = false;
+            clearCard();
+            img.onload = function () {
+                ready = true;
+                cx = img.naturalWidth / 2;
+                cy = img.naturalHeight / 2;
+                zoom = 1;
+                zoomInput.value = '1';
+                box.hidden = false;
+                render();
+                if (sendCard) { exportCard(); }
+            };
+            img.src = src;
+        };
+
+        if (existing) { load(existing, false); }
+
+        fileInput.addEventListener('change', function () {
+            if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+            var file = fileInput.files && fileInput.files[0];
+            if (file && /^image\/(jpeg|png|webp)$/.test(file.type)) {
+                objectUrl = URL.createObjectURL(file);
+                load(objectUrl, true);
+            } else if (existing) {
+                load(existing, false);
+            } else {
+                ready = false;
+                clearCard();
+                box.hidden = true;
+            }
+        });
+        if (removeBox) {
+            removeBox.addEventListener('change', function () {
+                if (fileInput.files && fileInput.files.length) { return; }
+                box.hidden = removeBox.checked;
+                if (removeBox.checked) { clearCard(); } else { render(); }
+            });
+        }
+
+        var drag = null;
+        frame.addEventListener('pointerdown', function (ev) {
+            if (!ready) { return; }
+            drag = { x: ev.clientX, y: ev.clientY };
+            frame.setPointerCapture(ev.pointerId);
+            frame.classList.add('is-dragging');
+        });
+        frame.addEventListener('pointermove', function (ev) {
+            if (!drag) { return; }
+            var s = scale();
+            cx -= (ev.clientX - drag.x) / s;
+            cy -= (ev.clientY - drag.y) / s;
+            drag.x = ev.clientX;
+            drag.y = ev.clientY;
+            render();
+        });
+        var endDrag = function () {
+            if (!drag) { return; }
+            drag = null;
+            frame.classList.remove('is-dragging');
+            exportCard();
+        };
+        frame.addEventListener('pointerup', endDrag);
+        frame.addEventListener('pointercancel', endDrag);
+        // Arrow keys move the image 10 screen pixels, like dragging it.
+        frame.addEventListener('keydown', function (ev) {
+            var moves = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+            var m = moves[ev.key];
+            if (!m || !ready) { return; }
+            ev.preventDefault();
+            var step = 10 / scale();
+            cx += m[0] * step;
+            cy += m[1] * step;
+            render();
+            window.clearTimeout(keyTimer);
+            keyTimer = window.setTimeout(exportCard, 200);
+        });
+        zoomInput.addEventListener('input', function () {
+            zoom = parseFloat(zoomInput.value) || 1;
+            render();
+        });
+        zoomInput.addEventListener('change', exportCard);
+        window.addEventListener('resize', render);
     })();
 
     // ---------- Installable app and saved tickets ----------

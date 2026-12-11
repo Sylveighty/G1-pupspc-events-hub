@@ -159,6 +159,18 @@ function event_image(array $event): string
     return event_art($event);
 }
 
+/**
+ * Image for the smaller event cards (Discover, lists): the cropped copy of the
+ * banner if the officer made one, otherwise the same image as event_image().
+ */
+function event_card_image(array $event): string
+{
+    if (!empty($event['banner_card_path'])) {
+        return (string) $event['banner_card_path'];
+    }
+    return event_image($event);
+}
+
 /** The built-in category art, used when an event has no banner of its own. */
 function event_art(array $event): string
 {

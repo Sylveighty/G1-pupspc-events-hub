@@ -27,19 +27,23 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             db()->prepare(
                 'UPDATE events
                  SET organization_id = ?, title = ?, description = ?, category_id = ?, venue_id = ?, start_at = ?, end_at = ?,
-                     registration_deadline = ?, capacity = ?, requires_approval = ?, banner_path = ?, status = ?
+                     registration_deadline = ?, capacity = ?, requires_approval = ?, banner_path = ?, banner_card_path = ?, status = ?
                  WHERE id = ?'
             )->execute([
                 $data['organization_id'], $data['title'], $data['description'], $data['category_id'], $data['venue_id'],
                 $data['start_at'], $data['end_at'], $data['registration_deadline'], $data['capacity'],
-                $data['requires_approval'], $data['banner_path'], $data['status'], (int) $event['id'],
+                $data['requires_approval'], $data['banner_path'], $data['banner_card_path'], $data['status'], (int) $event['id'],
             ]);
         } catch (PDOException $ex) {
             delete_uploaded_file($data['new_banner']);
+            delete_uploaded_file($data['new_banner_card']);
             throw $ex;
         }
         if ($event['banner_path'] !== $data['banner_path']) {
             delete_uploaded_file($event['banner_path']);
+        }
+        if ($event['banner_card_path'] !== $data['banner_card_path']) {
+            delete_uploaded_file($event['banner_card_path']);
         }
         // A higher capacity (or re-publishing) can open slots for the waitlist.
         $promoted = promote_waitlist_now((int) $event['id']);
