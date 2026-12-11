@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 const PUBLIC_EVENT_COLUMNS = "
     ev.id, ev.title, ev.description, ev.start_at, ev.end_at, ev.registration_deadline,
-    ev.capacity, ev.requires_approval, ev.banner_path, ev.status,
+    ev.capacity, ev.requires_approval, ev.banner_path, ev.banner_card_path, ev.status,
     o.id AS org_id, o.acronym, o.full_name AS org_name, o.slug AS org_slug, o.logo_path AS org_logo,
     c.name AS category, v.name AS venue, v.location AS venue_location,
     (SELECT COUNT(*) FROM registrations r

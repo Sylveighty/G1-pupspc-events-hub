@@ -114,6 +114,7 @@ CREATE TABLE events (
     capacity              INT          NOT NULL,
     requires_approval     TINYINT(1)   NOT NULL DEFAULT 0,
     banner_path           VARCHAR(255) NULL,
+    banner_card_path      VARCHAR(255) NULL,
     status                ENUM('draft','pending_review','published','cancelled','completed') NOT NULL DEFAULT 'draft',
     review_note           VARCHAR(500) NULL,
     created_by            INT          NULL,

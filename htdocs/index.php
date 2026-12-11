@@ -24,7 +24,15 @@ $orgAcronym = $siteOrg['acronym'] ?? APP_NAME;
     <div class="container">
         <div class="stage">
             <figure class="stage-art">
-                <img src="<?= e(url('assets/img/art-workshop.webp')) ?>" alt="" width="1200" height="800">
+                <?php if ($upcomingEvents): ?>
+                    <div class="stage-slides" data-rotate>
+                        <?php foreach ($upcomingEvents as $i => $ev): ?>
+                            <img<?= $i === 0 ? ' class="is-active"' : '' ?> src="<?= e(url(event_image($ev))) ?>"<?= event_image_fallback($ev) ?> alt="" width="1200" height="800">
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <img src="<?= e(url('assets/img/art-workshop.webp')) ?>" alt="" width="1200" height="800">
+                <?php endif; ?>
                 <?php if ($categories): ?>
                     <nav class="stage-card" aria-labelledby="stage-heading">
                         <h2 id="stage-heading">Find your people</h2>
@@ -38,7 +46,7 @@ $orgAcronym = $siteOrg['acronym'] ?? APP_NAME;
             </figure>
 
             <?php if ($upcomingEvents): ?>
-                <div class="poster-deck" data-poster-deck>
+                <div class="poster-deck" data-rotate>
                     <?php foreach ($upcomingEvents as $i => $ev): ?>
                         <a class="poster<?= $i === 0 ? ' is-active' : '' ?>" href="<?= e(url('event.php?id=' . $ev['id'])) ?>">
                             <span class="poster-eyebrow"><?= e($ev['acronym']) ?> / <?= e($ev['category']) ?></span>

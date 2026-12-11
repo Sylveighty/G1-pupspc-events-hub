@@ -315,8 +315,13 @@ function event_from_post(?array $existing, array $orgOptions): array
             . format_datetime($data['start_at']) . ').';
     }
 
+    // banner_card_path is a cropped copy of the banner for event cards, made in the
+    // browser (main.js) and sent as a second file. A new or removed banner drops
+    // the old crop, since it belonged to the old image.
     $data['banner_path'] = $existing['banner_path'] ?? null;
+    $data['banner_card_path'] = $existing['banner_card_path'] ?? null;
     $data['new_banner'] = null;
+    $data['new_banner_card'] = null;
     if (!$errors) {
         $upload = store_uploaded_image('banner', 'banners', EVENT_BANNER_MAX_BYTES);
         if (isset($upload['error'])) {
@@ -324,8 +329,21 @@ function event_from_post(?array $existing, array $orgOptions): array
         } elseif ($upload['path'] !== null) {
             $data['new_banner'] = $upload['path'];
             $data['banner_path'] = $upload['path'];
+            $data['banner_card_path'] = null;
         } elseif (isset($_POST['remove_banner'])) {
             $data['banner_path'] = null;
+            $data['banner_card_path'] = null;
+        }
+    }
+    if (!$errors && $data['banner_path'] !== null) {
+        $card = store_uploaded_image('banner_card', 'banners', EVENT_BANNER_MAX_BYTES);
+        if (isset($card['error'])) {
+            $errors['banner'] = 'The cropped card image could not be saved. ' . $card['error'];
+            delete_uploaded_file($data['new_banner']);
+            $data['new_banner'] = null;
+        } elseif ($card['path'] !== null) {
+            $data['new_banner_card'] = $card['path'];
+            $data['banner_card_path'] = $card['path'];
         }
     }
 

@@ -7,7 +7,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 verify_csrf();
 
-$stmt = db()->prepare('SELECT id, organization_id, title, banner_path FROM events WHERE id = ?');
+$stmt = db()->prepare('SELECT id, organization_id, title, banner_path, banner_card_path FROM events WHERE id = ?');
 $stmt->execute([int_param($_POST, 'id') ?? 0]);
 $event = $stmt->fetch();
 if (!$event) {
@@ -29,5 +29,6 @@ if ($count > 0) {
 
 db()->prepare('DELETE FROM events WHERE id = ?')->execute([(int) $event['id']]);
 delete_uploaded_file($event['banner_path']);
+delete_uploaded_file($event['banner_card_path']);
 flash('success', 'Event "' . $event['title'] . '" deleted.');
 redirect('admin/events/index.php');
