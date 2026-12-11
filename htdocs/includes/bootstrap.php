@@ -53,11 +53,31 @@ require APP_ROOT . '/includes/admin_tools.php';
 require APP_ROOT . '/includes/certificates.php';
 require APP_ROOT . '/includes/announcements.php';
 
+// A per-request nonce for the one inline <script> (the theme boot in head_boot_script()).
+// Everything else is self-hosted, so the CSP can forbid inline and external scripts.
+define('CSP_NONCE', base64_encode(random_bytes(16)));
+
 // Basic security headers: no framing by other sites (clickjacking), no MIME sniffing.
 if (!headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: strict-origin-when-cross-origin');
+    // Content Security Policy. Scripts run only from this origin or with the nonce
+    // above, so an injected <script> or inline handler cannot run. data:/blob: images
+    // are for the QR libraries (qrcodejs data URIs, html5-qrcode camera frames).
+    // style-src keeps 'unsafe-inline' for the dashboard chart's inline bar heights.
+    header(
+        "Content-Security-Policy: "
+        . "default-src 'self'; "
+        . "base-uri 'self'; "
+        . "object-src 'none'; "
+        . "frame-ancestors 'self'; "
+        . "form-action 'self'; "
+        . "img-src 'self' data: blob:; "
+        . "script-src 'self' 'nonce-" . CSP_NONCE . "'; "
+        . "style-src 'self' 'unsafe-inline'; "
+        . "connect-src 'self'"
+    );
 }
 
 // Session with hardened cookie settings.
