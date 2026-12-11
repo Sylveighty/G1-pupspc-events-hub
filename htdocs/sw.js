@@ -49,7 +49,11 @@ function fromCacheFirst(req) {
                 }
                 return res;
             }).catch(function () {
-                return new Response('', { status: 504, statusText: 'Offline' });
+                // Offline and this version is not stored: any stored copy of the
+                // same file (such as the precached style.css) is better than none.
+                return cache.match(req, { ignoreSearch: true }).then(function (any) {
+                    return any || new Response('', { status: 504, statusText: 'Offline' });
+                });
             });
         });
     });
