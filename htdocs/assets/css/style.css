@@ -352,7 +352,6 @@ a.badge:hover { text-decoration: underline; }
 .hero { padding: var(--s-7) 0 var(--s-6); text-align: center; }
 .hero h1 { max-width: 12em; margin: 0 auto var(--s-3); }
 .hero .lead { margin: 0 auto var(--s-4); max-width: 34rem; }
-.hero-note { margin: var(--s-3) 0 0; font-size: .875rem; color: var(--text-secondary); }
 
 .stage { position: relative; display: grid; gap: var(--s-4); padding: var(--s-4); background: var(--plum-subtle); border-radius: var(--radius-lg); overflow: hidden; }
 @media (min-width: 900px) { .stage { grid-template-columns: 1.55fr 1fr; align-items: center; padding: var(--s-5); } }
@@ -715,9 +714,17 @@ a.badge:hover { text-decoration: underline; }
 }
 
 /* Theme switch (a text button, like Log out) */
-.theme-toggle { color: var(--text-secondary); font-size: .875rem; text-decoration: none; }
-.theme-toggle:hover { color: var(--text-info); }
-.admin-sidebar-foot .theme-toggle { display: block; margin: 0 0 var(--s-1); }
+/* Theme switch: Auto / Light / Dark, in the footer and the admin sidebar */
+.theme-switch { display: inline-flex; gap: 2px; padding: 2px; background: var(--surface-tertiary); border-radius: var(--radius-sm); }
+.theme-switch button {
+    min-height: 32px; padding: 4px var(--s-2);
+    font: inherit; font-size: .8125rem; font-weight: 500; color: var(--text-secondary);
+    background: none; border: 0; border-radius: 6px; cursor: pointer;
+}
+.theme-switch button:hover { color: var(--text); }
+.theme-switch button[aria-pressed="true"] { color: var(--text); background: var(--surface); }
+.admin-sidebar-foot .theme-switch { margin: 0 0 var(--s-2); }
+.site-footer .theme-switch { align-self: flex-start; margin-bottom: var(--s-3); }
 
 /* ---------- Print ---------- */
 

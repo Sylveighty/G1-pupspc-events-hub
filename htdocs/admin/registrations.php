@@ -13,9 +13,16 @@ if ($event && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         int_param($_POST, 'registration_id') ?? 0,
         post_string('action')
     );
+    // Send the changed row and the new counts back with the result, so the page
+    // updates without fetching itself again. Not when other rows changed too
+    // (someone moved up from the waitlist) or the total changed (a delete): the
+    // page then redraws itself from a fresh copy.
+    $onlyThisRow = post_string('action') !== 'delete' && ($result['promoted'] ?? 0) === 0;
+    unset($result['promoted']);
+    if (wants_json() && !$onlyThisRow) {
+        json_response($result, $result['ok'] ? 200 : 422);
+    }
     if (wants_json()) {
-        // Send the changed row and the new counts back with the result, so the
-        // page updates without fetching itself again. A deleted row comes back as null.
         $registrationId = int_param($_POST, 'registration_id') ?? 0;
         $stmt = db()->prepare(
             'SELECT r.id, r.status, r.registered_at, r.checked_in_at, u.full_name, u.student_no, u.course_section
@@ -29,7 +36,7 @@ if ($event && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             'r' => $row,
             'event' => $event,
             'returnQuery' => preg_match('/^[A-Za-z0-9_=&%.+-]*$/', $back) ? $back : 'event_id=' . $event['id'],
-        ]) : null;
+        ]) : null; // null: the registration no longer exists
         $result['regions'] = ['registration-summary' => render_partial('includes/admin/registration_summary.php', [
             'event' => $event,
             'counts' => event_registration_counts((int) $event['id']),

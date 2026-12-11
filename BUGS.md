@@ -21,6 +21,11 @@ Every test was run with the same steps on both sites. Anything created on live w
 | 6 | No anti-framing (clickjacking) headers | Both | Fixed, verified on live |
 | 7 | An event could be marked Completed before it started, which hid it from the public lists | Both (seen in live data) | Fixed, verified on live; live event corrected |
 | 8 | Old local database was missing tables and columns added later | Local | Fixed (upgrade script) |
+| 9 | Offline tickets could load without their stylesheet | Live (found there; affects both) | Fixed (#7), verified on live |
+| 10 | Registration actions removed the Export CSV, Check-in and Certificates buttons | Both | Fixed (#9), verified on live |
+| 11 | Dark mode could not be turned off | Both | Fixed (#10), verified on live; switch moved to the footer in round 2 |
+| 12 | Someone moved up from the waitlist still showed as Waitlisted after an admin action | Both | Fixed in round 2, verified locally |
+| 13 | After deleting a registration, the "Showing 1 to N of N" line kept the old total | Both | Fixed in round 2, verified locally |
 
 ---
 
@@ -54,6 +59,8 @@ Every test was run with the same steps on both sites. Anything created on live w
 **Fix:** the Event approvals queue and actions are scoped through `admin_event_scope()` and `can_manage_org()`, the same helpers every other admin page uses. Org admins see and act on their own organizations' events only; super admins see all.
 
 **Re-tested locally:** the ARMS admin posting an approval for an EXPLICIT event gets **403**, and the event is unchanged.
+
+**Changed later (11 December 2026):** the group decided only super admins approve events, matching the documentation outline (sections 2.3 and 2.4). Event approvals is now super admin only (`require_super_admin()`), and org admins get 403 if they post an approval. Org admins can no longer pick Published on the event form. They submit with Pending review, and can keep Published only on an event that is already published, so editing a live event does not unpublish it.
 
 **Files:** same as #1.
 
@@ -122,6 +129,74 @@ Every test was run with the same steps on both sites. Anything created on live w
 **Fix:** new script `database/migrations/2026-12-11_upgrade_old_local_db.sql` adds what was missing without changing or removing any rows. I ran it, then the pending-review migration, on that database. Its schema now matches `schema.sql`, and its data is unchanged (8 users, 9 events, 23 registrations). Groupmates with an old local copy should run the same two files. Live already had these changes and needs only the pending-review migration.
 
 **Files:** `database/migrations/2026-12-11_upgrade_old_local_db.sql` (new).
+
+---
+
+## Round 2: after the UX update
+
+A second full check on 11 December 2026, after the UX update (#6) and the follow-ups #7 to #10. Bugs 9 to 11 were found while checking each change on live and were fixed in their own pull requests. Bugs 12 and 13 were found in this round.
+
+### 9. Offline tickets could load without their stylesheet
+
+**What happened:** the service worker saved a ticket page, but not always the versioned stylesheet it uses (`style.css?v=...`). The browser sometimes served that file from its memory cache, which bypasses the service worker. Offline, the ticket would show unstyled.
+
+**Fix:** offline, an asset that was never saved falls back to any saved copy of the same file. `style.css` is always saved when the service worker installs. **Files:** `htdocs/sw.js`.
+
+### 10. Registration actions removed the page buttons
+
+**What happened:** after approving, rejecting, cancelling or deleting a registration, the Export CSV, Check-in and Certificates buttons disappeared until a reload.
+
+**Cause:** the area that the action's answer replaces also held those buttons, but the answer only carries the counts line.
+
+**Fix:** that area now wraps only the counts line. **Files:** `htdocs/admin/registrations.php`.
+
+### 11. Dark mode could not be turned off
+
+**What happened:** dark mode followed the device setting, with no override.
+
+**Fix:** an Auto / Light / Dark switch, remembered per browser and applied before the page is drawn. It first sat in the header. In round 2 it moved to the footer (and the bottom of the admin sidebar) as a three-option switch, so the top bar stays uncluttered. **Files:** `htdocs/includes/theme_switch.php` (new), `footer.php`, `header.php`, `admin_header.php`, `helpers.php`, `assets/css/style.css`, `assets/js/main.js`.
+
+### 12. Waitlist promotion not shown after an admin action
+
+**What happened:** an event at capacity had one person on the waitlist. An admin cancelled an approved registration. The message said "1 person moved up from the waitlist", but that person's row still showed Waitlisted until the page was reloaded.
+
+**Cause:** since #8, an action's answer updates only the row that was clicked. Cancelling, rejecting or deleting can also promote someone from the waitlist, which changes another row.
+
+**Fix:** `admin_update_registration()` now reports how many people were promoted. When anyone was promoted, or for a delete (bug 13), the answer leaves out the row, so the page redraws itself from a fresh copy. All other actions still take one request.
+
+**Files:** `htdocs/includes/admin_tools.php`, `htdocs/admin/registrations.php`.
+
+**Re-tested:** a cancel with promotion now shows the promoted person as Approved, using two requests. A plain approve still uses one.
+
+### 13. Stale total after deleting a registration
+
+**What happened:** after a delete, the row disappeared but "Showing 1 to 5 of 5 registrations" kept the old total.
+
+**Fix:** a delete now redraws the page (see bug 12). **Re-tested:** it shows "1 to 4 of 4".
+
+### Also changed in round 2 (requested, not bugs)
+
+- **Home page:** removed the line under "Find your next event" that repeated the organization's name ("EXPLICIT BSIT Student Organization · BSIT"). The footer still names the organization. **Files:** `htdocs/index.php`, `assets/css/style.css`.
+
+### Round 2 checks that passed
+
+- **Crawl:** every page as guest, student, ARMS admin and super admin, at 1280 px and 390 px, on both sites.
+  - No PHP warnings, no horizontal scrolling and no unexpected error responses.
+  - Access control as before: the ARMS admin gets 403 on EXPLICIT records, and guests and students are sent to the right login page.
+- **New JSON answers** (local): with a valid CSRF token, the ARMS admin posting to EXPLICIT's registrations, approvals or check-in gets 403 JSON. A post without a token gets 403.
+  - The session-status endpoint tells a guest only that they are not signed in.
+- **Admin flow** (local):
+  - An event made with the form helpers was sent for review and approved from Event approvals in one request.
+  - The new event then appeared on the public list.
+  - Check-in gave the right banner for a valid, a reused, a wrong-event and an invalid code.
+  - The CSV export downloads.
+- **Student flow** (local):
+  - Register and cancel work.
+  - A student's own certificate downloads as PDF; other students' certificates get 403.
+- **Saved tickets** (local): a ticket saved for one student is deleted when a different student signs in on that browser, even without logging out.
+- **Theme switch** (local): Auto, Light and Dark, in the footer and the admin sidebar, at both widths. The choice persists across reloads and pages.
+
+**Not bugs:** when pages are switched very quickly (as the crawl does), the browser cancels icon and image requests still loading. Firefox logs these as `NS_BINDING_ABORTED`, and because the service worker handles those files, also as "A ServiceWorker intercepted the request and encountered an unexpected error". The page they belonged to is already gone. Normal browsing showed none.
 
 ---
 

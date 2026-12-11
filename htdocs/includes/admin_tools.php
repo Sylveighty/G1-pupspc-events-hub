@@ -156,6 +156,7 @@ function admin_update_registration(int $eventId, int $registrationId, string $ac
         }
 
         // A slot given up by a pending or approved registration goes to the waitlist.
+        $promoted = 0;
         if ($action !== 'approve' && in_array($reg['status'], ['pending', 'approved'], true)) {
             $promoted = promote_waitlist($pdo, $eventId);
             if ($promoted > 0) {
@@ -164,7 +165,7 @@ function admin_update_registration(int $eventId, int $registrationId, string $ac
         }
 
         $pdo->commit();
-        return ['ok' => true, 'message' => $message];
+        return ['ok' => true, 'message' => $message, 'promoted' => $promoted];
     } catch (Throwable $ex) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
@@ -173,18 +174,18 @@ function admin_update_registration(int $eventId, int $registrationId, string $ac
     }
 }
 
-/** Events waiting for approval that the logged-in admin may review. */
+/** Events waiting for approval. Only super admins review them, so others get 0. */
 function pending_review_count(): int
 {
-    [$scope, $params] = admin_event_scope();
-    $stmt = db()->prepare("SELECT COUNT(*) FROM events ev WHERE $scope AND ev.status = 'pending_review'");
-    $stmt->execute($params);
-    return (int) $stmt->fetchColumn();
+    if (!is_super_admin()) {
+        return 0;
+    }
+    return (int) db()->query("SELECT COUNT(*) FROM events WHERE status = 'pending_review'")->fetchColumn();
 }
 
 /**
  * Approve (publish) or return to draft an event in 'pending_review'.
- * Org admins may review their own organizations' events; super admins any.
+ * Super admins only: org admins submit events for review but cannot publish them.
  * The status is checked again in the UPDATE, so two admins acting at once
  * cannot both succeed. Returns ['ok' => bool, 'message' => string].
  */
@@ -202,8 +203,8 @@ function admin_review_event(int $eventId, string $action): array
     if (!$event) {
         return ['ok' => false, 'message' => 'That event no longer exists.'];
     }
-    if (!can_manage_org((int) $event['organization_id'])) {
-        abort(403, 'You can only review events of your own organization.');
+    if (!is_super_admin()) {
+        abort(403, 'Only super admins can approve events.');
     }
 
     $newStatus = $action === 'approve' ? 'published' : 'draft';

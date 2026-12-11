@@ -18,9 +18,6 @@ $orgAcronym = $siteOrg['acronym'] ?? APP_NAME;
         <h1>Your campus<br>Your next experience</h1>
         <p class="lead">Make room for what is next. Find workshops, meet your community, and turn a campus event into something you take with you.</p>
         <a class="btn btn-primary" href="<?= e(url('events.php')) ?>">Find your next event</a>
-        <?php if ($siteOrg): ?>
-            <p class="hero-note"><?= e($siteOrg['full_name']) ?><?= !empty($siteOrg['course_college']) ? ' &middot; ' . e($siteOrg['course_college']) : '' ?></p>
-        <?php endif; ?>
     </div>
 </section>
 

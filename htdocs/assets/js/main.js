@@ -117,18 +117,18 @@
     var idle = null;
 
     // ---------- Theme switch ----------
-    // <button data-theme-toggle> cycles Auto (follow the device), Light and Dark.
-    // The choice is kept in localStorage; the head script applies it on load.
+    // Buttons with data-theme-set="auto|light|dark" (includes/theme_switch.php).
+    // Auto follows the device. The choice is kept in localStorage; the head
+    // script applies it on load so the page never flashes the wrong theme.
     (function () {
-        var buttons = document.querySelectorAll('[data-theme-toggle]');
+        var buttons = document.querySelectorAll('[data-theme-set]');
         var root = document.documentElement;
         var device = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-        var labels = { auto: 'Auto', light: 'Light', dark: 'Dark' };
-        var order = ['auto', 'light', 'dark'];
+        var choices = ['auto', 'light', 'dark'];
         var saved = function () {
             var t = null;
             try { t = localStorage.getItem('theme'); } catch (e) { /* storage blocked */ }
-            return labels[t] ? t : 'auto';
+            return choices.indexOf(t) !== -1 ? t : 'auto';
         };
         var apply = function (choice) {
             var dark = choice === 'dark' || (choice === 'auto' && device && device.matches);
@@ -137,15 +137,14 @@
                 m.setAttribute('content', dark ? '#18181b' : '#ffffff');
             });
             buttons.forEach(function (b) {
-                b.textContent = 'Theme: ' + labels[choice];
-                b.setAttribute('aria-label', 'Theme: ' + labels[choice] + '. Change theme');
+                b.setAttribute('aria-pressed', b.getAttribute('data-theme-set') === choice ? 'true' : 'false');
             });
         };
         buttons.forEach(function (b) {
             b.addEventListener('click', function () {
-                var next = order[(order.indexOf(saved()) + 1) % order.length];
-                try { localStorage.setItem('theme', next); } catch (e) { /* storage blocked */ }
-                withTransition(function () { apply(next); });
+                var choice = b.getAttribute('data-theme-set');
+                try { localStorage.setItem('theme', choice); } catch (e) { /* storage blocked */ }
+                withTransition(function () { apply(choice); });
             });
         });
         if (device && device.addEventListener) {

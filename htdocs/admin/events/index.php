@@ -170,7 +170,7 @@ require __DIR__ . '/../../includes/admin_header.php';
                                 <?php if ((int) $ev['pending'] > 0): ?><br><span class="badge badge-pending"><?= e($ev['pending']) ?> pending</span><?php endif; ?>
                             </td>
                             <td class="actions">
-                                <?php if ($ev['status'] === 'pending_review'): ?>
+                                <?php if ($ev['status'] === 'pending_review' && is_super_admin()): ?>
                                     <a class="btn btn-sm btn-primary" href="<?= e(url('admin/events/approvals.php')) ?>">Review</a>
                                 <?php elseif ($ev['status'] !== 'draft'): ?>
                                     <a class="btn btn-sm" href="<?= e(url('admin/registrations.php?event_id=' . $ev['id'])) ?>">Registrations</a>
