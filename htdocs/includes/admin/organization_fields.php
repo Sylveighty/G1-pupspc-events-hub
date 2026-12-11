@@ -1,10 +1,14 @@
 <?php
 /**
- * Organization form used by admin/organizations/create.php and edit.php.
- * Expects $errors and $org (null when creating).
+ * Organization form used by admin/organizations/create.php and edit.php, and by
+ * admin/my-organization.php. Expects $errors and $org (null when creating).
+ * $profileOnly (My organization) shows the acronym read-only and leaves out Active.
  */
+$profileOnly = $profileOnly ?? false;
 $isEdit = $org !== null;
-$action = $isEdit ? 'admin/organizations/edit.php?id=' . $org['id'] : 'admin/organizations/create.php';
+$action = $profileOnly ? 'admin/my-organization.php?id=' . $org['id']
+    : ($isEdit ? 'admin/organizations/edit.php?id=' . $org['id'] : 'admin/organizations/create.php');
+$cancelUrl = $profileOnly ? 'admin/index.php' : 'admin/organizations/index.php';
 $activeChecked = $_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['is_active']) : (bool) ($org['is_active'] ?? true);
 ?>
 <?php if ($errors): ?>
@@ -15,14 +19,22 @@ $activeChecked = $_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['is_active
     <?= csrf_field() ?>
     <div>
         <div class="form-group">
-            <label for="acronym">Acronym <span class="required" aria-hidden="true">*</span></label>
-            <input class="<?= e(input_class($errors, 'acronym')) ?>" id="acronym" name="acronym" type="text"
-                   value="<?= e(old('acronym', $org['acronym'] ?? '')) ?>" required minlength="2" maxlength="20"
-                   aria-describedby="acronym-hint<?= isset($errors['acronym']) ? ' acronym-error' : '' ?>"<?= isset($errors['acronym']) ? ' aria-invalid="true"' : '' ?>>
-            <p class="form-hint" id="acronym-hint">
-                Also sets the profile address<?= $isEdit ? ', currently org.php?slug=' . e($org['slug']) : '' ?>.
-            </p>
-            <?= field_error($errors, 'acronym') ?>
+            <?php if ($profileOnly): ?>
+                <label for="acronym">Acronym</label>
+                <input class="input" id="acronym" type="text" value="<?= e($org['acronym']) ?>" readonly aria-describedby="acronym-hint">
+                <p class="form-hint" id="acronym-hint">
+                    It sets the profile address (org.php?slug=<?= e($org['slug']) ?>) and certificate numbers, so only a super admin can change it.
+                </p>
+            <?php else: ?>
+                <label for="acronym">Acronym <span class="required" aria-hidden="true">*</span></label>
+                <input class="<?= e(input_class($errors, 'acronym')) ?>" id="acronym" name="acronym" type="text"
+                       value="<?= e(old('acronym', $org['acronym'] ?? '')) ?>" required minlength="2" maxlength="20"
+                       aria-describedby="acronym-hint<?= isset($errors['acronym']) ? ' acronym-error' : '' ?>"<?= isset($errors['acronym']) ? ' aria-invalid="true"' : '' ?>>
+                <p class="form-hint" id="acronym-hint">
+                    Also sets the profile address<?= $isEdit ? ', currently org.php?slug=' . e($org['slug']) : '' ?>.
+                </p>
+                <?= field_error($errors, 'acronym') ?>
+            <?php endif; ?>
         </div>
         <div class="form-group">
             <label for="course_college">Course or college</label>
@@ -56,13 +68,15 @@ $activeChecked = $_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['is_active
         <p class="form-hint" id="logo-hint">JPG, PNG or WEBP, up to 1 MB. A square image works best.<?= !empty($org['logo_path']) ? ' Choosing a file replaces the current logo.' : '' ?></p>
         <?= field_error($errors, 'logo') ?>
     </div>
-    <div class="form-group">
-        <label class="check"><input type="checkbox" name="is_active" value="1"<?= $activeChecked ? ' checked' : '' ?><?= error_attrs($errors, 'is_active') ?>> Active</label>
-        <p class="form-hint">Inactive organizations and their events are hidden from the public site. Their records are kept.</p>
-        <?= field_error($errors, 'is_active') ?>
-    </div>
+    <?php if (!$profileOnly): ?>
+        <div class="form-group">
+            <label class="check"><input type="checkbox" name="is_active" value="1"<?= $activeChecked ? ' checked' : '' ?><?= error_attrs($errors, 'is_active') ?>> Active</label>
+            <p class="form-hint">Inactive organizations and their events are hidden from the public site. Their records are kept.</p>
+            <?= field_error($errors, 'is_active') ?>
+        </div>
+    <?php endif; ?>
     <div class="form-actions">
         <button class="btn btn-primary" type="submit"><?= $isEdit ? 'Save changes' : 'Add organization' ?></button>
-        <a class="btn" href="<?= e(url('admin/organizations/index.php')) ?>">Cancel</a>
+        <a class="btn" href="<?= e(url($cancelUrl)) ?>">Cancel</a>
     </div>
 </form>

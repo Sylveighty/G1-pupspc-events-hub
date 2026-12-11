@@ -77,7 +77,8 @@ erDiagram
         INT capacity
         TINYINT requires_approval
         VARCHAR banner_path "nullable"
-        ENUM status "draft, published, cancelled, completed"
+        ENUM status "draft, pending_review, published, cancelled, completed"
+        VARCHAR review_note "nullable"
         INT created_by FK "nullable"
         DATETIME created_at
         DATETIME updated_at

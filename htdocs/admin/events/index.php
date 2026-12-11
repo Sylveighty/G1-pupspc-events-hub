@@ -50,7 +50,7 @@ $stmt->execute($params);
 $pager = paginate((int) $stmt->fetchColumn(), EVENTS_PER_PAGE);
 
 $stmt = db()->prepare(
-    "SELECT ev.id, ev.title, ev.start_at, ev.capacity, ev.status, ev.registration_deadline,
+    "SELECT ev.id, ev.title, ev.start_at, ev.capacity, ev.status, ev.registration_deadline, ev.review_note,
             o.acronym, o.is_active AS org_active, c.name AS category, v.name AS venue,
             (SELECT COUNT(*) FROM registrations r
              WHERE r.event_id = ev.id AND r.status IN ('pending', 'approved')) AS taken,
@@ -163,6 +163,10 @@ require __DIR__ . '/../../includes/admin_header.php';
                                 <span class="badge badge-<?= e($ev['status']) ?>"><?= e(EVENT_STATUSES[$ev['status']]) ?></span>
                                 <?php if ((int) $ev['org_active'] !== 1 && $ev['status'] !== 'draft'): ?>
                                     <br><span class="badge badge-cancelled" title="<?= e($ev['acronym']) ?> is inactive, so its events are not shown to students.">Hidden: org inactive</span>
+                                <?php endif; ?>
+                                <?php if ($ev['status'] === 'draft' && $ev['review_note'] !== null): ?>
+                                    <br><span class="badge badge-pending">Returned</span>
+                                    <p class="review-note small"><?= nl2br(e($ev['review_note'])) ?></p>
                                 <?php endif; ?>
                             </td>
                             <td class="num">

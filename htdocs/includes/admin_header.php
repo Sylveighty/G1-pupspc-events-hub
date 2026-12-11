@@ -2,8 +2,8 @@
 /**
  * Admin layout, top half. Set before including:
  *   $pageTitle  page heading and browser tab title
- *   $adminNav   'dashboard', 'events', 'registrations', 'checkin', 'certificates',
- *               'announcements', 'organizations', 'categories', 'venues', 'users'
+ *   $adminNav   'dashboard', 'events', 'approvals', 'registrations', 'checkin', 'certificates',
+ *               'announcements', 'my-organization', 'organizations', 'categories', 'venues', 'users'
  *
  * The nav only decides which links to show. Each admin page must still call
  * its own guard (require_admin() / require_super_admin()).
@@ -23,7 +23,9 @@ $adminLinks = [
     'announcements' => ['Announcements', 'admin/announcements/index.php'],
 ];
 if ($adminRole !== 'super_admin') {
+    // Org admins submit events instead of approving them, and edit their own org's profile.
     unset($adminLinks['approvals']);
+    $adminLinks['my-organization'] = ['My organization', 'admin/my-organization.php'];
 }
 $superLinks = $adminRole === 'super_admin' ? [
     'organizations' => ['Organizations', 'admin/organizations/index.php'],

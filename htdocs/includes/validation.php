@@ -79,7 +79,7 @@ function slugify(string $value): string
  * The logo is only stored once every other field is valid, so a rejected
  * form never leaves an orphan file behind.
  */
-function organization_from_post(?array $existing): array
+function organization_from_post(?array $existing, bool $profileOnly = false): array
 {
     $data = [
         'acronym'        => strtoupper(normalize_spaces(post_string('acronym'))),
@@ -92,7 +92,13 @@ function organization_from_post(?array $existing): array
     $errors = [];
     $exceptId = (int) ($existing['id'] ?? 0);
 
-    if ($data['acronym'] === '') {
+    // Org admins (My organization) edit only the profile. The acronym (which sets
+    // the web address and certificate numbers) and Active stay as they are.
+    if ($profileOnly && $existing) {
+        $data['acronym'] = $existing['acronym'];
+        $data['slug'] = $existing['slug'];
+        $data['is_active'] = (int) $existing['is_active'];
+    } elseif ($data['acronym'] === '') {
         $errors['acronym'] = 'Acronym is required.';
     } elseif (!preg_match('/^[A-Z0-9][A-Z0-9&-]{1,19}$/', $data['acronym'])) {
         $errors['acronym'] = 'Use 2 to 20 letters or numbers (hyphens and & allowed), e.g. JPIA.';
@@ -148,6 +154,7 @@ function organization_from_post(?array $existing): array
 }
 
 const EVENT_BANNER_MAX_BYTES = 2097152;
+const EVENT_REVIEW_NOTE_MAX = 500;
 const EVENT_STATUSES = ['draft' => 'Draft', 'pending_review' => 'Pending review', 'published' => 'Published', 'cancelled' => 'Cancelled', 'completed' => 'Completed'];
 
 /**

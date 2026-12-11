@@ -98,6 +98,7 @@ CREATE TABLE events (
     requires_approval     TINYINT(1)   NOT NULL DEFAULT 0,
     banner_path           VARCHAR(255) NULL,
     status                ENUM('draft','pending_review','published','cancelled','completed') NOT NULL DEFAULT 'draft',
+    review_note           VARCHAR(500) NULL,
     created_by            INT          NULL,
     created_at            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
