@@ -67,8 +67,8 @@ Check every part against the live site before submitting. The structure follows 
 - Review submitted events on Event approvals: approve and publish them, or return them to draft with a note saying what to change
 - View a system-wide dashboard with event and registration statistics, total users and events awaiting approval, filterable by organization
 - Manage organizations: add, edit (including acronym and logo), activate or deactivate, and delete
-- Assign org admins to organizations and remove them
-- Manage user accounts: view, edit details and role, deactivate, delete and reset passwords (accounts are created by students through registration)
+- Assign org admins to organizations and remove them, or create an org admin account for an officer who has not registered yet (shown a temporary password once)
+- Manage user accounts: view, edit details and role, deactivate, delete and reset passwords (students create their own accounts through registration)
 - Manage event categories and venues
 - Post site-wide announcements
 
