@@ -53,6 +53,13 @@ require APP_ROOT . '/includes/admin_tools.php';
 require APP_ROOT . '/includes/certificates.php';
 require APP_ROOT . '/includes/announcements.php';
 
+// Basic security headers: no framing by other sites (clickjacking), no MIME sniffing.
+if (!headers_sent()) {
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+}
+
 // Session with hardened cookie settings.
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');

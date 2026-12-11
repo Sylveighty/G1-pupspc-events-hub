@@ -173,6 +173,56 @@ function admin_update_registration(int $eventId, int $registrationId, string $ac
     }
 }
 
+/** Events waiting for approval that the logged-in admin may review. */
+function pending_review_count(): int
+{
+    [$scope, $params] = admin_event_scope();
+    $stmt = db()->prepare("SELECT COUNT(*) FROM events ev WHERE $scope AND ev.status = 'pending_review'");
+    $stmt->execute($params);
+    return (int) $stmt->fetchColumn();
+}
+
+/**
+ * Approve (publish) or return to draft an event in 'pending_review'.
+ * Org admins may review their own organizations' events; super admins any.
+ * The status is checked again in the UPDATE, so two admins acting at once
+ * cannot both succeed. Returns ['ok' => bool, 'message' => string].
+ */
+function admin_review_event(int $eventId, string $action): array
+{
+    if (!in_array($action, ['approve', 'return'], true)) {
+        return ['ok' => false, 'message' => 'Unknown action.'];
+    }
+    $stmt = db()->prepare(
+        'SELECT ev.id, ev.title, ev.status, ev.organization_id, o.acronym, o.is_active AS org_active
+         FROM events ev JOIN organizations o ON o.id = ev.organization_id WHERE ev.id = ?'
+    );
+    $stmt->execute([$eventId]);
+    $event = $stmt->fetch();
+    if (!$event) {
+        return ['ok' => false, 'message' => 'That event no longer exists.'];
+    }
+    if (!can_manage_org((int) $event['organization_id'])) {
+        abort(403, 'You can only review events of your own organization.');
+    }
+
+    $newStatus = $action === 'approve' ? 'published' : 'draft';
+    $stmt = db()->prepare("UPDATE events SET status = ? WHERE id = ? AND status = 'pending_review'");
+    $stmt->execute([$newStatus, $eventId]);
+    if ($stmt->rowCount() === 0) {
+        return ['ok' => false, 'message' => '"' . $event['title'] . '" is no longer waiting for approval.'];
+    }
+
+    if ($action === 'return') {
+        return ['ok' => true, 'message' => '"' . $event['title'] . '" was returned to draft.'];
+    }
+    $message = 'Approved and published "' . $event['title'] . '".';
+    if ((int) $event['org_active'] !== 1) {
+        $message .= ' It stays hidden from the public site until ' . $event['acronym'] . ' is activated.';
+    }
+    return ['ok' => true, 'message' => $message];
+}
+
 /** Ticket codes are typed with spaces or lowercase sometimes; keep only letters and digits. */
 function normalize_ticket_code(string $code): string
 {

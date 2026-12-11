@@ -16,6 +16,7 @@ $roleLabel = $adminRole === 'super_admin' ? 'Super admin' : 'Org admin';
 $adminLinks = [
     'dashboard'     => ['Dashboard', 'admin/index.php'],
     'events'        => ['Events', 'admin/events/index.php'],
+    'approvals'     => ['Event approvals', 'admin/events/approvals.php'],
     'registrations' => ['Registrations', 'admin/registrations.php'],
     'checkin'       => ['Check in', 'admin/checkin.php'],
     'certificates'  => ['Certificates', 'admin/certificates.php'],
@@ -27,6 +28,7 @@ $superLinks = $adminRole === 'super_admin' ? [
     'venues'        => ['Venues', 'admin/venues/index.php'],
     'users'         => ['Users', 'admin/users/index.php'],
 ] : [];
+$pendingReviews = pending_review_count();
 [$brandName, $brandSub] = brand_lines();
 // Breadcrumb: the home org for super admins, the assigned orgs for org admins.
 $crumbName = $siteOrg['acronym'] ?? APP_NAME;
@@ -48,9 +50,9 @@ if ($crumbOrgIds) {
     <link rel="icon" type="image/png" href="<?= e(url('assets/img/favicon-32.png')) ?>" sizes="32x32">
     <link rel="apple-touch-icon" href="<?= e(url('assets/img/apple-touch-icon.png')) ?>">
     <link rel="preload" href="<?= e(url('assets/fonts/manrope-latin-wght.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/style.css')) ?>">
     <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
-    <script src="<?= e(url('assets/js/main.js')) ?>" defer></script>
+    <script src="<?= e(asset_url('assets/js/main.js')) ?>" defer></script>
 </head>
 <body class="admin">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -69,7 +71,8 @@ if ($crumbOrgIds) {
         <nav class="admin-nav" id="admin-nav" aria-label="Admin">
             <ul>
                 <?php foreach ($adminLinks as $key => [$label, $path]): ?>
-                    <li><a href="<?= e(url($path)) ?>"<?= nav_current($key, $adminNav) ?>><?= e($label) ?></a></li>
+                    <li><a href="<?= e(url($path)) ?>"<?= nav_current($key, $adminNav) ?>><?= e($label) ?><?php
+                        if ($key === 'approvals' && $pendingReviews > 0): ?> <span class="nav-count"><?= e($pendingReviews) ?><span class="visually-hidden"> waiting</span></span><?php endif; ?></a></li>
                 <?php endforeach; ?>
             </ul>
             <?php if ($superLinks): ?>

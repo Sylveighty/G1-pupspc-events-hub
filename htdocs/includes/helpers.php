@@ -13,6 +13,16 @@ function url(string $path = ''): string
     return BASE_URL . '/' . ltrim($path, '/');
 }
 
+/**
+ * URL of a bundled CSS or JS file with its modification time appended, so
+ * browsers fetch the new copy as soon as an updated file is uploaded.
+ */
+function asset_url(string $path): string
+{
+    $mtime = @filemtime(APP_ROOT . '/' . ltrim($path, '/'));
+    return url($path) . ($mtime ? '?v=' . $mtime : '');
+}
+
 /** Redirect to a path inside the site and stop. Only internal paths are accepted. */
 function redirect(string $path): void
 {

@@ -1,0 +1,55 @@
+# Uploads htdocs/ to InfinityFree over FTP whenever main changes.
+#
+# Needs three repository secrets (Settings > Secrets and variables > Actions):
+#   FTP_SERVER    InfinityFree FTP hostname, e.g. ftpupload.net
+#   FTP_USERNAME  FTP username, e.g. if0_12345678
+#   FTP_PASSWORD  FTP password (the hosting account password from the client area)
+#
+# Only changed files are uploaded: the action keeps a list of what it sent in
+# .ftp-deploy-sync-state.json on the server (dotfiles are blocked from the web by .htaccess).
+# Database changes are NOT deployed: run new files in database/migrations/ in phpMyAdmin
+# BEFORE merging code that needs them.
+
+name: Deploy to InfinityFree
+
+on:
+  push:
+    branches: [main]
+    paths: ['htdocs/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only list what would be uploaded or deleted'
+        type: boolean
+        default: true
+
+# Never run two uploads at the same time.
+concurrency:
+  group: deploy-infinityfree
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Upload htdocs over FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          local-dir: ./htdocs/
+          server-dir: /htdocs/
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          # Never sent: the live config (kept only on the server), the dev-only
+          # database checker, and user uploads (they live only on the server).
+          exclude: |
+            **/.git*
+            **/.git*/**
+            config/config.php
+            test-db.php
+            uploads/banners/**
+            uploads/logos/**

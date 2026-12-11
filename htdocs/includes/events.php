@@ -276,7 +276,7 @@ function register_for_event(int $userId, int $eventId, bool $joinWaitlist = fals
         $stmt->execute([$eventId]);
         $event = $stmt->fetch();
 
-        if (!$event || $event['status'] === 'draft' || (int) $event['org_active'] !== 1) {
+        if (!$event || in_array($event['status'], ['draft', 'pending_review'], true) || (int) $event['org_active'] !== 1) {
             $pdo->rollBack();
             return ['ok' => false, 'error' => 'That event does not exist or is not open for registration.'];
         }

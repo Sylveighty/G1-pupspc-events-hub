@@ -22,6 +22,7 @@ $stats = [];
 if ($isSuper) {
     $stats['Total users'] = $one('SELECT COUNT(*) FROM users');
 }
+$stats['Events awaiting approval'] = $one("SELECT COUNT(*) FROM events ev WHERE $scope AND ev.status = 'pending_review'", $scopeParams);
 $stats['Published events'] = $one("SELECT COUNT(*) FROM events ev WHERE $scope AND ev.status = 'published'", $scopeParams);
 $stats['Upcoming events'] = $one("SELECT COUNT(*) FROM events ev WHERE $scope AND ev.status = 'published' AND ev.start_at >= NOW()", $scopeParams);
 $stats['Total registrations'] = $one("SELECT COUNT(*) FROM registrations r JOIN events ev ON ev.id = r.event_id WHERE $scope", $scopeParams);
@@ -31,7 +32,7 @@ $stmt = db()->prepare(
     "SELECT ev.id, ev.title, ev.start_at, ev.capacity, ev.status, o.acronym,
             (SELECT COUNT(*) FROM registrations r WHERE r.event_id = ev.id AND r.status IN ('pending', 'approved')) AS taken
      FROM events ev JOIN organizations o ON o.id = ev.organization_id
-     WHERE $scope AND ev.status IN ('published', 'draft') AND ev.start_at >= NOW()
+     WHERE $scope AND ev.status IN ('published', 'pending_review', 'draft') AND ev.start_at >= NOW()
      ORDER BY ev.start_at LIMIT 5"
 );
 $stmt->execute($scopeParams);
@@ -99,8 +100,15 @@ require __DIR__ . '/../includes/admin_header.php';
         </div>
     <?php endforeach; ?>
 </dl>
-<?php if ($stats['Pending registrations'] > 0): ?>
-    <p><a class="btn btn-primary" href="<?= e(url('admin/registrations.php')) ?>">Review pending registrations</a></p>
+<?php if ($stats['Events awaiting approval'] > 0 || $stats['Pending registrations'] > 0): ?>
+    <p class="cluster">
+        <?php if ($stats['Events awaiting approval'] > 0): ?>
+            <a class="btn btn-primary" href="<?= e(url('admin/events/approvals.php')) ?>">Review events awaiting approval</a>
+        <?php endif; ?>
+        <?php if ($stats['Pending registrations'] > 0): ?>
+            <a class="btn btn-primary" href="<?= e(url('admin/registrations.php')) ?>">Review pending registrations</a>
+        <?php endif; ?>
+    </p>
 <?php endif; ?>
 
 <section class="panel" aria-labelledby="chart-heading">

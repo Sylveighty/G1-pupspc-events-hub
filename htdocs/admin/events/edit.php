@@ -43,7 +43,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
         // A higher capacity (or re-publishing) can open slots for the waitlist.
         $promoted = promote_waitlist_now((int) $event['id']);
-        flash('success', 'Event "' . $data['title'] . '" updated.'
+        flash('success', 'Event "' . $data['title'] . '" updated.' . event_saved_note($data, $orgOptions)
             . ($promoted > 0 ? ' ' . $promoted . ' ' . ($promoted === 1 ? 'person moved' : 'people moved') . ' up from the waitlist.' : ''));
         redirect('admin/events/index.php');
     }
