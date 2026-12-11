@@ -11,7 +11,7 @@ Fill in the parts marked _TODO_ and add the screenshots before submitting. The s
 | Website name | PUPSPC Events Hub |
 | Host organization | EXPLICIT, the BSIT student organization of PUP |
 | Purpose | Let student organizations publish events, take online registrations, check attendees in with QR tickets, and issue e-certificates. |
-| Target users | PUP students (participants), EXPLICIT officers (administrators) and officers of other organizations such as ARMS, GEMS, GEMMA, JPIA and JPMAP, and a super administrator that review event requests, approve or reject them, manage organization accounts, and oversee the platform.  |
+| Target users | PUP students (participants); officers of EXPLICIT and other organizations such as ARMS, GEMS, GEMMA, JPIA and JPMAP (org admins), who run their own organization's events; and super administrators, who approve submitted events or return them with a note, manage organizations and accounts, and oversee the platform. |
 | Group members | _TODO: names and roles_ |
 
 **Problem addressed.** Organizations relied on scattered online forms, paper attendance sheets and certificates made by hand. This caused double sign-ups, overbooked rooms, lost attendance records and slow certificate release, and students had no single place to see events across organizations.
@@ -22,36 +22,43 @@ Fill in the parts marked _TODO_ and add the screenshots before submitting. The s
 
 ### 2.1 Main features
 - Event listing with search, category, organization and upcoming/past filters
-- Online registration with capacity limits, deadlines and optional officer approval
-- QR code tickets and camera-based check-in
+- Online registration with capacity limits, deadlines and optional officer approval, plus a waitlist when an event is full
+- Event approval: officers submit events, and a super admin publishes them or returns them with a note
+- QR code tickets (viewable offline once opened) and camera-based check-in
 - PDF e-certificates for attendees who checked in, branded per organization
+- Announcements on the home page and organization profiles
 - Multi-organization support: each organization manages only its own events
 
 ### 2.2 User (student) functions
 - Create an account, log in and log out
-- Browse events and view event details
+- Browse events and organizations, and view event details
 - Register for an event and cancel a registration
-- View and print the QR ticket
+- Join the waitlist of a full event, see their place in line, or leave it
+- View and print the QR ticket, and add the event to a calendar (.ics file)
 - See registration history and status on My Registrations
 - Download certificates
 - Edit profile and change password
+- Choose a light, dark or automatic theme
 
-### 2.3 Organization Officer functions
-- Dashboard with live counts, upcoming events and recent registrations
-- Submit event requests for approval.
-- Approve, reject, cancel, view ,or delete student registrations in their organization's event; export participant lists to CSV
+### 2.3 Organization Officer (org admin) functions
+- Dashboard with live counts, upcoming events, recent registrations and a registrations-per-month chart
+- Create and edit their organization's events, and submit them for approval by saving them as Pending review. They cannot publish an event themselves.
+- See a super admin's note when an event is returned, fix it, and submit it again
+- Approve, reject, cancel or delete student registrations for their organization's events (approvals never go past capacity, and freed slots go to the waitlist); export participant lists to CSV
 - Check in attendees by scanning their QR ticket or typing the ticket code
-- Issue and download certificates
-- View and manage their organization's information.
+- Issue and download certificates once an event is marked Completed
+- Post announcements for their organization
+- Edit their organization's profile on My organization: full name, course or college, description and logo
 
 ### 2.4 Super Admin functions
-- Oversee system-wide records and administrative activities.
-- Review, approve, reject, or request revisions to submitted event requests.
-- View a system-wide dashboard showing event statistics, registered users, organizations, and pending event requests
-- Create, update, deactivate, or delete user accounts.
-- Assign and manage Organization Officers or organization administrators.
-- Restrict organization administrators to managing only their assigned organization's events.
-- Monitor registrations and activities across the platform.
+- Everything an org admin can do, for every organization
+- Review submitted events on Event approvals: approve and publish them, or return them to draft with a note saying what to change
+- View a system-wide dashboard with event and registration statistics, total users and events awaiting approval, filterable by organization
+- Manage organizations: add, edit (including acronym and logo), activate or deactivate, and delete
+- Assign org admins to organizations and remove them
+- Manage user accounts: view, edit details and role, deactivate, delete and reset passwords (accounts are created by students through registration)
+- Manage event categories and venues
+- Post site-wide announcements
 
 ---
 
@@ -70,12 +77,15 @@ Take each screenshot on the live site and paste it under its heading.
 9. Registration management for one event: _TODO_
 10. Check-in page (scanner and a success message): _TODO_
 11. User management: _TODO_
+12. Event approvals (with the "Return to draft" note box open): _TODO_
+13. An org admin's returned event with the super admin's note: _TODO_
+14. My organization (org admin): _TODO_
 
 ---
 
 ## 4. Database
 
-**Database name:** `explicit_events_hub` (on the host: _TODO: the name InfinityFree assigned_)
+**Database name:** `explicit_events_hub` (on the host: `if0_43654003_events`)
 
 | Table | Purpose |
 |---|---|
@@ -84,10 +94,11 @@ Take each screenshot on the live site and paste it under its heading.
 | `org_admins` | Links org admin users to the organizations they may manage |
 | `categories` | Groups events by type (Seminar, Workshop, Sportsfest, Outreach, Competition) |
 | `venues` | Rooms and halls where events are held, with their maximum capacity |
-| `events` | The events published by an organization |
-| `registrations` | Links users to events: registration status, ticket code and check-in time |
+| `events` | Each organization's events, with their status (draft, pending review, published, cancelled, completed) and the super admin's note when one is returned |
+| `registrations` | Links users to events: registration status (including waitlisted), ticket code and check-in time |
 | `certificates` | E-certificates issued to attendees who checked in |
-| `announcements` | Optional short notices (table only; not used by the site) |
+| `announcements` | Short notices from an organization, or site-wide from a super admin |
+| `login_throttle` | Failed login counts per account, used to lock an account for 5 minutes after 5 failures |
 
 **ERD:** render `docs/erd.md` (Mermaid) at <https://mermaid.live>, then paste the image here. _TODO_
 
@@ -95,13 +106,13 @@ Take each screenshot on the live site and paste it under its heading.
 
 ## 5. Live website link
 
-_TODO: https://..._
+<https://spcevents.fwh.is>
 
 ---
 
 ## 6. Source code
 
-- Repository: _TODO: link_
+- Repository: <https://github.com/Sylveighty/G1-pupspc-events-hub>
 - Complete project files: the `htdocs/` folder
 - SQL export: `database/explicit_events_hub.sql` (or `schema.sql` plus `seed.sql`)
 - Setup instructions: `docs/setup.md`
@@ -115,6 +126,7 @@ All demo data is fictional.
 | Role | Email | Password |
 |---|---|---|
 | Super admin | `admin@explicit.test` | `Admin@12345` |
+| Super admin | `admin2@explicit.test` | `Admin@12345` |
 | Org admin (ARMS) | `arms.admin@explicit.test` | `OrgAdmin@12345` |
 | Student | `student1@explicit.test` | `Student@12345` |
 | Student | `student2@explicit.test` | `Student@12345` |
@@ -125,8 +137,9 @@ All demo data is fictional.
 
 1. Introduce the site and the problem it solves.
 2. Student flow: register an account, browse, register for an event, show the QR ticket.
-3. Admin flow: dashboard, create an event, approve a registration, check in by scanning the ticket, issue a certificate (set the event to Completed first).
-4. Student downloads the certificate from My Registrations.
-5. Show the records changing in phpMyAdmin.
-6. Show access control: a student opening `/admin/` is sent to the admin login; invalid form inputs are rejected.
-7. Show it running on the live URL.
+3. Event approval: the ARMS org admin creates an event and saves it as Pending review. The super admin returns it with a note, the org admin fixes it and submits it again, and the super admin approves and publishes it.
+4. Admin flow: dashboard, approve a registration, check in by scanning the ticket, issue a certificate (set the event to Completed first).
+5. Student downloads the certificate from My Registrations.
+6. Show the records changing in phpMyAdmin.
+7. Show access control: a student opening `/admin/` is sent to the admin login; the org admin has no Event approvals page and cannot open another organization's records; invalid form inputs are rejected.
+8. Show it running on the live URL.
