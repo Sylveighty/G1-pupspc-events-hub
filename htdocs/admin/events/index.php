@@ -81,11 +81,11 @@ require __DIR__ . '/../../includes/admin_header.php';
 ?>
 
 <div class="cluster">
-    <p class="muted"><?= e(pagination_summary($pager, 'events')) ?></p>
+    <p class="muted" id="results-summary" data-live-region><?= e(pagination_summary($pager, 'events')) ?></p>
     <a class="btn btn-primary" href="<?= e(url('admin/events/create.php')) ?>">Create event</a>
 </div>
 
-<form class="filter-bar" method="get" action="<?= e(url('admin/events/index.php')) ?>">
+<form class="filter-bar" method="get" action="<?= e(url('admin/events/index.php')) ?>" data-live-filter>
     <div class="form-group">
         <label for="q">Search</label>
         <input class="input" id="q" name="q" type="search" value="<?= e($q) ?>" placeholder="Title or keyword" maxlength="100">
@@ -121,13 +121,11 @@ require __DIR__ . '/../../includes/admin_header.php';
     </div>
     <div>
         <button class="btn btn-primary" type="submit">Filter</button>
-        <?php if ($hasFilters): ?>
-            <a class="btn" href="<?= e(url('admin/events/index.php')) ?>">Clear</a>
-        <?php endif; ?>
+        <span id="filter-clear" class="cluster" data-live-region><?php if ($hasFilters): ?><a class="btn" href="<?= e(url('admin/events/index.php')) ?>">Clear</a><?php endif; ?></span>
     </div>
 </form>
 
-<section>
+<section id="results" data-live-region>
     <?php if (!$events): ?>
         <div class="empty-state">
             <?php if ($hasFilters): ?>
@@ -191,8 +189,7 @@ require __DIR__ . '/../../includes/admin_header.php';
             </table>
         </div>
     <?php endif; ?>
+    <?= pagination_links($pager) ?>
 </section>
-
-<?= pagination_links($pager) ?>
 
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

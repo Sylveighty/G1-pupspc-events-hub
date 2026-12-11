@@ -6,6 +6,9 @@ require_admin();
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     verify_csrf();
     $result = admin_review_event(int_param($_POST, 'id') ?? 0, post_string('action'));
+    if (wants_json()) {
+        json_response($result, $result['ok'] ? 200 : 422);
+    }
     flash($result['ok'] ? 'success' : 'error', $result['message']);
     redirect('admin/events/approvals.php');
 }
@@ -36,6 +39,7 @@ require __DIR__ . '/../../includes/admin_header.php';
     Approving publishes the event; returning it sets it back to draft so it can be edited.
 </p>
 
+<div id="results" data-live-region>
 <?php if (!$pending): ?>
     <div class="empty-state">
         <h2>Nothing to review</h2>
@@ -69,7 +73,7 @@ require __DIR__ . '/../../includes/admin_header.php';
                         <td><?= e($ev['submitted_by'] ?? 'Deleted user') ?><br><span class="small muted"><?= e(format_datetime($ev['updated_at'])) ?></span></td>
                         <td class="actions">
                             <a class="btn btn-sm" href="<?= e(url('admin/events/edit.php?id=' . $ev['id'])) ?>">View / edit</a>
-                            <form class="inline-form" method="post" action="<?= e(url('admin/events/approvals.php')) ?>">
+                            <form class="inline-form" method="post" action="<?= e(url('admin/events/approvals.php')) ?>" data-ajax>
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="id" value="<?= e($ev['id']) ?>">
                                 <button class="btn btn-sm btn-primary" type="submit" name="action" value="approve">Approve and publish</button>
@@ -82,5 +86,6 @@ require __DIR__ . '/../../includes/admin_header.php';
         </table>
     </div>
 <?php endif; ?>
+</div>
 
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

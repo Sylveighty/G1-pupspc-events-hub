@@ -7,14 +7,26 @@ $canCheckIn = $event && in_array($event['status'], ['published', 'completed'], t
 
 if ($event && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     verify_csrf();
-    if (!$canCheckIn) {
-        flash('error', 'Check-in is only open for published or completed events.');
-    } else {
-        $result = check_in_ticket((int) $event['id'], post_string('ticket_code'));
-        $result['ok']
-            ? flash('success', 'Checked in: ' . $result['name'] . ' (' . $result['student_no'] . ').')
-            : flash('error', $result['error']);
+    $result = $canCheckIn
+        ? check_in_ticket((int) $event['id'], post_string('ticket_code'))
+        : ['ok' => false, 'error' => 'Check-in is only open for published or completed events.'];
+    $message = $result['ok']
+        ? 'Checked in: ' . $result['name'] . ' (' . $result['student_no'] . ').'
+        : $result['error'];
+    if (wants_json()) {
+        // The scanner page updates its result banner, counter and list in place.
+        $counts = event_registration_counts((int) $event['id']);
+        json_response([
+            'ok'         => $result['ok'],
+            'message'    => $message,
+            'name'       => $result['name'] ?? null,
+            'student_no' => $result['student_no'] ?? null,
+            'time'       => date('g:i A'),
+            'checked_in' => (int) $counts['checked_in'],
+            'approved'   => (int) $counts['approved'],
+        ], $result['ok'] ? 200 : 422);
     }
+    flash($result['ok'] ? 'success' : 'error', $message);
     redirect('admin/checkin.php?event_id=' . $event['id']);
 }
 
@@ -51,8 +63,8 @@ require __DIR__ . '/../includes/admin_header.php';
             <h2><?= e($event['title']) ?></h2>
             <p class="muted small"><?= e(date('j F Y, g:i A', strtotime($event['start_at']))) ?> &middot; <?= e($event['acronym']) ?></p>
         </div>
-        <p class="checkin-count" aria-live="polite">
-            <strong><?= e($counts['checked_in']) ?></strong> / <?= e($counts['approved']) ?> approved checked in
+        <p class="checkin-count">
+            <strong data-checkin-count><?= e($counts['checked_in']) ?></strong> / <?= e($counts['approved']) ?> approved checked in
         </p>
     </div>
 </div>
@@ -61,6 +73,7 @@ require __DIR__ . '/../includes/admin_header.php';
     <div class="alert alert-error">Check-in is closed because this event is <?= e($event['status']) ?>.</div>
 <?php else: ?>
     <div class="checkin-grid">
+        <div class="checkin-result js-only" data-checkin-result role="status" aria-live="assertive" hidden></div>
         <section class="scanner js-only" aria-labelledby="scan-heading">
             <h2 id="scan-heading">Ready to scan</h2>
             <p>Start the camera and point it at an approved attendee's QR ticket.</p>
@@ -75,7 +88,7 @@ require __DIR__ . '/../includes/admin_header.php';
         <section class="panel" aria-labelledby="manual-heading">
             <h2 id="manual-heading">Camera not available?</h2>
             <p class="muted">Enter the ticket code printed below the QR.</p>
-            <form method="post" action="<?= e(url('admin/checkin.php?event_id=' . $event['id'])) ?>" id="checkin-form">
+            <form method="post" action="<?= e(url('admin/checkin.php?event_id=' . $event['id'])) ?>" id="checkin-form" data-ajax="checkin">
                 <?= csrf_field() ?>
                 <div class="form-group">
                     <label for="ticket_code">Ticket code</label>
@@ -90,15 +103,12 @@ require __DIR__ . '/../includes/admin_header.php';
 
 <section class="panel">
     <h2>Latest check-ins</h2>
-    <?php if (!$recent): ?>
-        <p class="muted">Nobody has checked in yet.</p>
-    <?php else: ?>
-        <ul>
-            <?php foreach ($recent as $c): ?>
-                <li><?= e($c['full_name']) ?> (<?= e($c['student_no']) ?>), <?= e(date('g:i A', strtotime($c['checked_in_at']))) ?></li>
-            <?php endforeach; ?>
-        </ul>
-    <?php endif; ?>
+    <p class="muted" data-checkin-empty<?= $recent ? ' hidden' : '' ?>>Nobody has checked in yet.</p>
+    <ul class="checkin-recent" data-checkin-recent<?= $recent ? '' : ' hidden' ?>>
+        <?php foreach ($recent as $c): ?>
+            <li><?= e($c['full_name']) ?> (<?= e($c['student_no']) ?>), <?= e(date('g:i A', strtotime($c['checked_in_at']))) ?></li>
+        <?php endforeach; ?>
+    </ul>
 </section>
 
 <script src="<?= e(url('assets/vendor/html5-qrcode/html5-qrcode.min.js')) ?>" defer></script>

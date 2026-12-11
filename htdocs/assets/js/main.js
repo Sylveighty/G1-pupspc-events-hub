@@ -47,7 +47,7 @@
             return;
         }
         // Double-submit protection: disable the submit button and show a loading state.
-        if (form.method.toLowerCase() === 'post' && !form.hasAttribute('data-allow-resubmit')) {
+        if (form.method.toLowerCase() === 'post' && !form.hasAttribute('data-allow-resubmit') && !form.hasAttribute('data-ajax')) {
             if (form.dataset.submitting === '1') {
                 ev.preventDefault();
                 return;
@@ -111,8 +111,369 @@
         if (ev.target.closest('[data-print]')) { window.print(); }
     });
 
-    // Check-in scanner (admin/checkin.php). A scanned code fills the ticket field and
-    // submits the form. The camera restarts after each scan until Stop is pressed.
+    var body = document.body;
+    var BASE = body.getAttribute('data-base') || '/';
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var idle = null;
+
+    // Run a DOM change inside a view transition where the browser supports it.
+    var withTransition = function (change) {
+        if (document.startViewTransition && !reduceMotion && !document.hidden) {
+            var vt = document.startViewTransition(change);
+            // A skipped transition rejects these promises; the change itself still runs.
+            vt.ready.catch(function () {});
+            vt.finished.catch(function () {});
+        } else {
+            change();
+        }
+    };
+
+    // ---------- Toasts ----------
+    // Flash messages show as toasts in the corner. Success and info messages leave
+    // after a few seconds (not while hovered or focused); errors stay until dismissed.
+    // Without JavaScript they stay as alerts at the top of the page.
+    var toastRegion = null;
+    var dismissToast = function (el) {
+        if (!el.parentNode || el.classList.contains('is-leaving')) { return; }
+        el.classList.add('is-leaving');
+        window.setTimeout(function () { el.remove(); }, reduceMotion ? 0 : 180);
+    };
+    var makeToast = function (el) {
+        if (!toastRegion) {
+            toastRegion = document.createElement('div');
+            toastRegion.className = 'toast-region';
+            body.appendChild(toastRegion);
+        }
+        el.classList.add('toast');
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'toast-close';
+        close.setAttribute('aria-label', 'Dismiss message');
+        close.innerHTML = '&times;';
+        close.addEventListener('click', function () { dismissToast(el); });
+        el.appendChild(close);
+        toastRegion.appendChild(el);
+        if (el.classList.contains('alert-success') || el.classList.contains('alert-info')) {
+            var timer = null;
+            var startTimer = function () { timer = window.setTimeout(function () { dismissToast(el); }, 6000); };
+            var stopTimer = function () { window.clearTimeout(timer); };
+            el.addEventListener('mouseenter', stopTimer);
+            el.addEventListener('mouseleave', startTimer);
+            el.addEventListener('focusin', stopTimer);
+            el.addEventListener('focusout', startTimer);
+            startTimer();
+        }
+    };
+    var toast = function (message, type) {
+        var el = document.createElement('div');
+        el.className = 'alert alert-' + type;
+        el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        var text = document.createElement('span');
+        text.textContent = message;
+        el.appendChild(text);
+        makeToast(el);
+    };
+    document.querySelectorAll('.flash-area').forEach(function (area) {
+        if (area.closest('.auth-card')) { return; }
+        area.querySelectorAll('.alert').forEach(makeToast);
+        area.remove();
+    });
+
+    // ---------- Tables as cards on small screens ----------
+    // Each cell gets its column name as data-label, which the CSS shows as a label
+    // when the table is stacked into cards.
+    var enhanceTables = function (root) {
+        root.querySelectorAll('table.table').forEach(function (table) {
+            var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) {
+                return th.textContent.trim();
+            });
+            if (!heads.length) { return; }
+            table.classList.add('table-cards');
+            table.querySelectorAll('tbody tr').forEach(function (tr) {
+                Array.prototype.forEach.call(tr.children, function (cell, i) {
+                    if (!cell.hasAttribute('data-label') && heads[i] !== undefined) {
+                        cell.setAttribute('data-label', heads[i]);
+                    }
+                });
+            });
+        });
+    };
+    enhanceTables(document);
+
+    // ---------- Partial page updates ----------
+    // Elements with data-live-region and an id are replaced by the same element
+    // from a freshly fetched copy of the page.
+    var fetchPage = function (href) {
+        return fetch(href, { credentials: 'same-origin', headers: { 'X-Requested-With': 'page' } }).then(function (res) {
+            if (!res.ok || res.redirected) { throw new Error('page'); }
+            if (idle) { idle.reset(); }
+            return res.text();
+        }).then(function (html) {
+            return new DOMParser().parseFromString(html, 'text/html');
+        });
+    };
+    var swapRegions = function (doc) {
+        document.querySelectorAll('[data-live-region][id]').forEach(function (region) {
+            var hadFocus = region.contains(document.activeElement);
+            var fresh = doc.getElementById(region.id);
+            region.innerHTML = fresh ? fresh.innerHTML : '';
+            if (hadFocus && !region.contains(document.activeElement)) {
+                region.setAttribute('tabindex', '-1');
+                region.focus({ preventScroll: true });
+            }
+        });
+        enhanceTables(document);
+        if (doc.title) { document.title = doc.title; }
+    };
+
+    // The form's URL. (form.action is shadowed when a button is named "action".)
+    var formTarget = function (form) {
+        return new URL(form.getAttribute('action') || window.location.href, window.location.href).href;
+    };
+
+    // ---------- Forms sent in the background ----------
+    // <form data-ajax> posts with fetch and the server answers with JSON. Without
+    // JavaScript, or if the answer is not JSON, the form submits normally.
+    var ajaxHandlers = {
+        refresh: function (data) {
+            toast(data.message, data.ok ? 'success' : 'error');
+            return fetchPage(window.location.href).then(function (doc) {
+                withTransition(function () { swapRegions(doc); });
+            });
+        }
+    };
+    document.addEventListener('submit', function (ev) {
+        var form = ev.target;
+        if (ev.defaultPrevented || !form.hasAttribute || !form.hasAttribute('data-ajax') || !window.fetch || !window.FormData) {
+            return;
+        }
+        ev.preventDefault();
+        if (form.dataset.submitting === '1') { return; }
+        form.dataset.submitting = '1';
+        var button = ev.submitter || null;
+        var data = new FormData(form);
+        if (button && button.name) { data.append(button.name, button.value); }
+        if (button) {
+            button.classList.add('is-loading');
+            button.setAttribute('aria-busy', 'true');
+        }
+        var done = function () {
+            delete form.dataset.submitting;
+            if (button) {
+                button.classList.remove('is-loading');
+                button.removeAttribute('aria-busy');
+            }
+        };
+        var handler = ajaxHandlers[form.getAttribute('data-ajax')] || ajaxHandlers.refresh;
+        fetch(formTarget(form), {
+            method: 'POST',
+            body: data,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' }
+        }).then(function (res) {
+            if ((res.headers.get('Content-Type') || '').indexOf('application/json') === -1) { throw new Error('not json'); }
+            return res.json();
+        }).then(function (json) {
+            if (idle) { idle.reset(); }
+            // The action went through; if redrawing fails, reload instead of posting again.
+            return Promise.resolve(handler(json, form)).catch(function () { window.location.reload(); }).then(done);
+        }, function () {
+            done();
+            if (button && button.name) {
+                var hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = button.name;
+                hidden.value = button.value;
+                form.appendChild(hidden);
+            }
+            HTMLFormElement.prototype.submit.call(form);
+        });
+    });
+
+    // ---------- Filters that update as you type ----------
+    // <form data-live-filter> (GET): selects apply at once, search applies after a
+    // short pause, and only the results are replaced. The URL stays shareable.
+    document.querySelectorAll('form[data-live-filter]').forEach(function (form) {
+        if (!window.fetch || !window.URLSearchParams || !window.DOMParser) { return; }
+        var timer = null;
+        var seq = 0;
+        var status = document.createElement('p');
+        status.className = 'visually-hidden';
+        status.setAttribute('role', 'status');
+        form.parentNode.insertBefore(status, form.nextSibling);
+        var run = function () {
+            var params = new URLSearchParams();
+            new FormData(form).forEach(function (value, key) {
+                if (String(value).trim() !== '') { params.append(key, value); }
+            });
+            var query = params.toString();
+            var href = formTarget(form).split('?')[0] + (query ? '?' + query : '');
+            var mine = ++seq;
+            var regions = document.querySelectorAll('[data-live-region]');
+            form.setAttribute('aria-busy', 'true');
+            regions.forEach(function (r) { r.classList.add('is-updating'); });
+            fetchPage(href).then(function (doc) {
+                if (mine !== seq) { return; }
+                withTransition(function () { swapRegions(doc); });
+                window.history.replaceState(null, '', href);
+                var summary = doc.querySelector('#results .empty-state h2, #results .empty-state h3')
+                    || doc.querySelector('#results-summary, #results p.muted');
+                status.textContent = summary ? summary.textContent.trim() : 'Results updated.';
+            }).catch(function () {
+                window.location.assign(href);
+            }).then(function () {
+                if (mine !== seq) { return; }
+                form.removeAttribute('aria-busy');
+                document.querySelectorAll('[data-live-region].is-updating').forEach(function (r) { r.classList.remove('is-updating'); });
+            });
+        };
+        form.addEventListener('input', function (ev) {
+            window.clearTimeout(timer);
+            if (ev.target.tagName === 'SELECT') {
+                run();
+            } else {
+                timer = window.setTimeout(run, 350);
+            }
+        });
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            window.clearTimeout(timer);
+            run();
+        });
+    });
+
+    // ---------- Event form helpers ----------
+    (function () {
+        // Picking a start time fills an empty end time (2 hours later) and
+        // registration deadline (a day before, or the start if that has passed).
+        var start = document.getElementById('start_at');
+        var end = document.getElementById('end_at');
+        var deadline = document.getElementById('registration_deadline');
+        if (start && end && deadline && start.type === 'datetime-local') {
+            var note = document.createElement('p');
+            note.className = 'form-hint';
+            note.setAttribute('aria-live', 'polite');
+            start.parentNode.appendChild(note);
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            var format = function (d) {
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+            };
+            [end, deadline].forEach(function (field) {
+                if (!field.value) { field.dataset.autofill = '1'; }
+                field.addEventListener('input', function () { delete field.dataset.autofill; });
+            });
+            start.addEventListener('change', function () {
+                var s = new Date(start.value);
+                if (!start.value || isNaN(s.getTime())) { return; }
+                var filled = [];
+                if (end.dataset.autofill) {
+                    end.value = format(new Date(s.getTime() + 2 * 3600 * 1000));
+                    filled.push('end time');
+                }
+                if (deadline.dataset.autofill) {
+                    var d = new Date(s.getTime() - 24 * 3600 * 1000);
+                    deadline.value = format(d < new Date() ? s : d);
+                    filled.push('registration deadline');
+                }
+                note.textContent = filled.length ? 'Filled in the ' + filled.join(' and ') + ' from the start time. Change them if needed.' : '';
+            });
+        }
+
+        // The venue's maximum shows next to the capacity field and becomes its limit.
+        var venue = document.getElementById('venue_id');
+        var capacity = document.getElementById('capacity');
+        var hint = document.getElementById('capacity-hint');
+        if (venue && capacity && hint) {
+            var out = document.createElement('span');
+            out.setAttribute('aria-live', 'polite');
+            hint.appendChild(document.createTextNode(' '));
+            hint.appendChild(out);
+            var update = function () {
+                var option = venue.options[venue.selectedIndex];
+                var max = option ? parseInt(option.getAttribute('data-max'), 10) : NaN;
+                if (isNaN(max)) {
+                    out.textContent = '';
+                    capacity.setAttribute('max', '100000');
+                    return;
+                }
+                capacity.setAttribute('max', String(max));
+                var over = parseInt(capacity.value, 10) > max;
+                out.textContent = 'This venue holds up to ' + max + '.' + (over ? ' Lower the capacity to ' + max + ' or less.' : '');
+                out.classList.toggle('text-error', over);
+            };
+            venue.addEventListener('change', update);
+            capacity.addEventListener('input', update);
+            update();
+        }
+    })();
+
+    // ---------- Check-in ----------
+    // The manual form and the scanner check tickets in the background. The result
+    // shows in a large banner with a sound and vibration, and the counter and the
+    // latest check-ins update without reloading, so the camera keeps running.
+    (function () {
+        var result = document.querySelector('[data-checkin-result]');
+        if (!result) { return; }
+        var count = document.querySelector('[data-checkin-count]');
+        var recent = document.querySelector('[data-checkin-recent]');
+        var empty = document.querySelector('[data-checkin-empty]');
+        var audio = null;
+        var unlockAudio = function () {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!audio && Ctx) {
+                try { audio = new Ctx(); } catch (e) { audio = null; }
+            }
+            if (audio && audio.state === 'suspended') { audio.resume(); }
+        };
+        document.addEventListener('pointerdown', unlockAudio);
+        document.addEventListener('keydown', unlockAudio);
+        var signal = function (ok) {
+            if (audio && audio.state === 'running') {
+                var osc = audio.createOscillator();
+                var gain = audio.createGain();
+                osc.type = ok ? 'sine' : 'square';
+                osc.frequency.value = ok ? 880 : 220;
+                gain.gain.value = 0.06;
+                osc.connect(gain);
+                gain.connect(audio.destination);
+                osc.start();
+                osc.stop(audio.currentTime + (ok ? 0.12 : 0.35));
+            }
+            if (navigator.vibrate) { navigator.vibrate(ok ? 80 : [120, 80, 120]); }
+        };
+        ajaxHandlers.checkin = function (data, form) {
+            result.hidden = false;
+            result.className = 'checkin-result js-only ' + (data.ok ? 'is-ok' : 'is-error');
+            void result.offsetWidth; // restart the highlight animation
+            result.classList.add('is-fresh');
+            result.innerHTML = '';
+            var title = document.createElement('strong');
+            title.textContent = data.ok ? 'Checked in' : 'Not checked in';
+            var detail = document.createElement('span');
+            detail.textContent = data.ok ? data.name + ' (' + data.student_no + ')' : data.message;
+            result.appendChild(title);
+            result.appendChild(detail);
+            signal(data.ok);
+            if (typeof data.checked_in === 'number' && count) { count.textContent = data.checked_in; }
+            if (data.ok && recent) {
+                var item = document.createElement('li');
+                item.textContent = data.name + ' (' + data.student_no + '), ' + data.time;
+                recent.insertBefore(item, recent.firstChild);
+                while (recent.children.length > 10) { recent.removeChild(recent.lastChild); }
+                recent.hidden = false;
+                if (empty) { empty.hidden = true; }
+            }
+            var input = form.querySelector('[name="ticket_code"]');
+            if (input) {
+                input.value = '';
+                if (!form.hasAttribute('data-scanning')) { input.focus(); }
+            }
+        };
+    })();
+
+    // Scanner: a read code fills the ticket field and submits the form. The camera
+    // keeps running; the same code is ignored for a few seconds so one ticket held
+    // in front of the camera is not sent again and again.
     window.addEventListener('load', function () {
         var reader = document.getElementById('qr-reader');
         var form = document.getElementById('checkin-form');
@@ -123,22 +484,39 @@
         var status = document.querySelector('[data-scanner-status]');
         var scanner = new window.Html5Qrcode('qr-reader');
         var busy = false;
+        var lastCode = '';
+        var lastAt = 0;
         var remember = function (on) {
             try { sessionStorage.setItem('scannerOn', on ? '1' : '0'); } catch (e) { /* storage blocked */ }
         };
         var setRunning = function (on) {
             startBtn.hidden = on;
             stopBtn.hidden = !on;
+            form.toggleAttribute('data-scanning', on);
+        };
+        var onScan = function (text) {
+            var now = Date.now();
+            if (busy || (text === lastCode && now - lastAt < 4000)) { return; }
+            busy = true;
+            lastCode = text;
+            lastAt = now;
+            input.value = text;
+            status.textContent = 'Ticket read. Checking in...';
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                // No requestSubmit: post the page the old way and restart the camera after the reload.
+                scanner.stop().finally(function () { HTMLFormElement.prototype.submit.call(form); });
+                return;
+            }
+            window.setTimeout(function () {
+                busy = false;
+                status.textContent = 'Ready for the next ticket.';
+            }, 1500);
         };
         var start = function () {
             status.textContent = 'Starting camera...';
-            scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, function (text) {
-                if (busy) { return; }
-                busy = true;
-                input.value = text;
-                status.textContent = 'Ticket read. Checking in...';
-                scanner.stop().finally(function () { form.submit(); });
-            }).then(function () {
+            scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, onScan).then(function () {
                 setRunning(true);
                 remember(true);
                 status.textContent = 'Point the camera at a ticket QR code.';
@@ -160,4 +538,132 @@
         try { wasOn = sessionStorage.getItem('scannerOn') === '1'; } catch (e) { /* storage blocked */ }
         if (wasOn) { start(); }
     });
+
+    // ---------- Idle sign-out warning ----------
+    // The server signs a user out after data-idle-timeout seconds without a request.
+    // Shortly before that, a dialog offers to stay signed in. Activity in another
+    // tab counts too: the server is asked how much time is really left.
+    idle = (function () {
+        var timeout = parseInt(body.getAttribute('data-idle-timeout'), 10);
+        if (!timeout || !window.fetch) { return null; }
+        var warnAt = Math.min(120, Math.floor(timeout / 3));
+        var endpoint = BASE + 'actions/session.php';
+        var warnTimer = null;
+        var tickTimer = null;
+        var deadline = 0;
+        var dialog = null;
+        var ask = function (keepAlive) {
+            return fetch(endpoint + (keepAlive ? '' : '?peek=1'), {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'X-Requested-With': 'fetch' }
+            }).then(function (res) { return res.json(); });
+        };
+        var schedule = function (secondsLeft) {
+            window.clearTimeout(warnTimer);
+            warnTimer = window.setTimeout(check, Math.max(0, secondsLeft - warnAt) * 1000);
+        };
+        var closeDialog = function () {
+            window.clearInterval(tickTimer);
+            if (dialog && dialog.open) { dialog.close(); }
+        };
+        var signedOut = function () {
+            window.clearInterval(tickTimer);
+            build();
+            dialog.querySelector('h2').textContent = 'You were signed out';
+            dialog.querySelector('p').textContent = 'Nothing happened for a while, so you were signed out to keep your account safe.';
+            var stay = dialog.querySelector('[data-idle-stay]');
+            stay.textContent = 'Sign in again';
+            stay.onclick = function () { window.location.reload(); };
+            var other = dialog.querySelector('[data-idle-logout]');
+            other.hidden = true;
+            if (!dialog.open) { dialog.showModal(); }
+        };
+        var tick = function () {
+            var left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+            dialog.querySelector('[data-idle-left]').textContent = Math.floor(left / 60) + ':' + (left % 60 < 10 ? '0' : '') + (left % 60);
+            if (left <= 0) {
+                window.clearInterval(tickTimer);
+                // The server ends the session only once the timeout has fully passed,
+                // so ask a moment after the deadline.
+                window.setTimeout(function () {
+                    ask(false).then(function (data) {
+                        if (data.logged_in && data.remaining > 0) {
+                            closeDialog();
+                            schedule(data.remaining);
+                        } else {
+                            signedOut();
+                        }
+                    }, signedOut);
+                }, 2500);
+            }
+        };
+        var build = function () {
+            if (dialog) { return; }
+            dialog = document.createElement('dialog');
+            dialog.className = 'dialog';
+            dialog.setAttribute('aria-labelledby', 'idle-title');
+            dialog.innerHTML = '<h2 id="idle-title">Still there?</h2>'
+                + '<p>You will be signed out in <strong data-idle-left></strong> because nothing has happened for a while.</p>'
+                + '<button class="btn btn-primary" type="button" data-idle-stay>Stay signed in</button>'
+                + '<button class="btn" type="button" data-idle-logout>Log out now</button>';
+            body.appendChild(dialog);
+            dialog.querySelector('[data-idle-stay]').onclick = function () {
+                ask(true).then(function (data) {
+                    closeDialog();
+                    if (data.logged_in) {
+                        schedule(data.remaining);
+                        toast('You are still signed in.', 'success');
+                    } else {
+                        signedOut();
+                    }
+                }, closeDialog);
+            };
+            var logoutForm = document.querySelector('form[action$="logout.php"]');
+            var logoutBtn = dialog.querySelector('[data-idle-logout]');
+            if (logoutForm) {
+                logoutBtn.onclick = function () { closeDialog(); logoutForm.submit(); };
+            } else {
+                logoutBtn.hidden = true;
+            }
+        };
+        var check = function () {
+            ask(false).then(function (data) {
+                if (!data.logged_in) { signedOut(); return; }
+                if (data.remaining > warnAt + 5) { schedule(data.remaining); return; }
+                build();
+                if (typeof dialog.showModal !== 'function') { return; }
+                deadline = Date.now() + data.remaining * 1000;
+                tick();
+                window.clearInterval(tickTimer);
+                tickTimer = window.setInterval(tick, 1000);
+                if (!dialog.open) { dialog.showModal(); }
+            }, function () {
+                // Offline or the server did not answer: try again shortly.
+                window.clearTimeout(warnTimer);
+                warnTimer = window.setTimeout(check, 30000);
+            });
+        };
+        schedule(timeout);
+        return { reset: function () { schedule(timeout); } };
+    })();
+
+    // ---------- Installable app and saved tickets ----------
+    // The service worker keeps tickets a student opened so they work offline. Each
+    // page tells it who is signed in; it deletes saved pages when that changes.
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+        var tellWorker = function (message) {
+            navigator.serviceWorker.ready.then(function (reg) {
+                if (reg.active) { reg.active.postMessage(message); }
+            });
+        };
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE }).catch(function () { /* not supported here */ });
+        });
+        tellWorker({ type: 'user', user: body.getAttribute('data-user') || '' });
+        document.addEventListener('submit', function (ev) {
+            var action = ev.target.getAttribute && ev.target.getAttribute('action');
+            if (action && /logout\.php$/.test(action.split('?')[0])) { tellWorker({ type: 'clear' }); }
+        });
+    }
 })();
