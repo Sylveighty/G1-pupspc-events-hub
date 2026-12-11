@@ -20,8 +20,7 @@ Everything the site needs is already in the repository. There is nothing to inst
    - `BASE_URL`: the folder the site lives in, without a trailing slash. For `http://localhost/explicit/` use `'/explicit'`.
    - `DB_HOST` `localhost`, `DB_NAME` `explicit_events_hub`, `DB_USER` `root`, `DB_PASS` empty (XAMPP defaults).
    - Keep `APP_ENV` as `'development'` while working locally.
-5. Open <http://localhost/explicit/test-db.php>. It should say it connected and list row counts for every table.
-6. Open <http://localhost/explicit/> and log in with a demo account (below).
+5. Open <http://localhost/explicit/>. If the home page lists the sample events, the database connection works. Log in with a demo account (below).
 
 If the site is in a subfolder, the friendly 403/404 pages need one more change: in `htdocs/.htaccess`, change `ErrorDocument 403 /403.php` to `ErrorDocument 403 /explicit/403.php`, and the same for 404.
 
@@ -39,8 +38,7 @@ The QR scanner on the check-in page needs camera access, which browsers only all
    - `BASE_URL` `''` (InfinityFree serves the site from the domain root).
    - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`: the values from step 2.
 5. Upload the **contents** of the repository's `htdocs/` folder into the site's `htdocs/` folder, using the InfinityFree **File Manager** or an FTP client such as FileZilla (the FTP details are in the control panel). Upload the `.htaccess` files too; some FTP clients hide files that start with a dot.
-6. Delete `htdocs/test-db.php` from the server. It only works in development mode, but it should not be deployed.
-7. Visit the site and run the checklist in REQUIREMENTS.md Section 10.
+6. Visit the site and run the checklist in REQUIREMENTS.md Section 10.
 
 ### Checks after deploying
 

@@ -44,12 +44,11 @@ jobs:
           local-dir: ./htdocs/
           server-dir: /htdocs/
           dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
-          # Never sent: the live config (kept only on the server), the dev-only
-          # database checker, and user uploads (they live only on the server).
+          # Never sent: the live config (kept only on the server) and user
+          # uploads (they live only on the server).
           exclude: |
             **/.git*
             **/.git*/**
             config/config.php
-            test-db.php
             uploads/banners/**
             uploads/logos/**

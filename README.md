@@ -33,7 +33,7 @@ Event management and registration website for student organizations at PUP San P
 
 **Still open:**
 
-- Test the `.htaccess` protections on Apache and delete `htdocs/test-db.php` before deploying (audit X-05, X-11).
+- Test the `.htaccess` protections on Apache (audit X-05).
 - The Figma QA report (7 December 2026) marks the Figma file itself as "revisions required": missing admin screens, prototype navigation and responsive variants. It reviews the design file, not this code.
 - Deployed on InfinityFree with the demo accounts kept for the presentation. Run the Section 10 checklist on the live URL.
 
