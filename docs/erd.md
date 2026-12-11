@@ -2,7 +2,7 @@
 
 Database: `explicit_events_hub` (on the host, the name it assigns). All tables use InnoDB and utf8mb4.
 
-The diagram below uses Mermaid. It renders on GitHub and in VS Code with a Mermaid preview extension. For the documentation, paste it into <https://mermaid.live> and export a PNG.
+The diagram below uses Mermaid. It renders on GitHub and in VS Code with a Mermaid preview extension. The image for the documentation is [`erd.png`](erd.png). If the diagram changes, export a new one at <https://mermaid.live>: paste the diagram, set the layout to **ELK** (Config: `"layout": "elk"`) so lines do not cross the tables, and export a PNG over `erd.png`.
 
 ```mermaid
 erDiagram

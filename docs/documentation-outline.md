@@ -1,6 +1,6 @@
 # Project Documentation Outline
 
-Fill in the parts marked _TODO_ and add the screenshots before submitting. The structure follows REQUIREMENTS.md Section 11.
+Check every part against the live site before submitting. The structure follows REQUIREMENTS.md Section 11.
 
 ---
 
@@ -12,7 +12,19 @@ Fill in the parts marked _TODO_ and add the screenshots before submitting. The s
 | Host organization | EXPLICIT, the BSIT student organization of PUP |
 | Purpose | Let student organizations publish events, take online registrations, check attendees in with QR tickets, and issue e-certificates. |
 | Target users | PUP students (participants); officers of EXPLICIT and other organizations such as ARMS, GEMS, GEMMA, JPIA and JPMAP (org admins), who run their own organization's events; and super administrators, who approve submitted events or return them with a note, manage organizations and accounts, and oversee the platform. |
-| Group members | _TODO: names and roles_ |
+| Group members | See the table below |
+
+**Group members**
+
+| Member | Role / Assigned area |
+|---|---|
+| Alba, Sean Dave R. | Project Manager |
+| Eurescial, Eunice A. | Quality Assurance Tester |
+| Imperial, Aaron Paul D. | UI/UX Designer |
+| Lumbo, Marianne Nicole A. | Technical Documentation |
+| Marcos, Karl Raphael B. | Front-end and Back-end Developer |
+| Simon, Russell Shaun D. | Scrum Master |
+| Tungol, Jaimie N. | Quality Assurance Tester |
 
 **Problem addressed.** Organizations relied on scattered online forms, paper attendance sheets and certificates made by hand. This caused double sign-ups, overbooked rooms, lost attendance records and slow certificate release, and students had no single place to see events across organizations.
 
@@ -64,22 +76,66 @@ Fill in the parts marked _TODO_ and add the screenshots before submitting. The s
 
 ## 3. Screenshots
 
-Take each screenshot on the live site and paste it under its heading.
+Screenshots 1–6, 8, 9, 11 and 14 are from the live site. 7, 10, 12 and 13 are from a local copy with the demo seed data, so no real accounts appear and approving or returning an event changes nothing on live. The check-in page shows manual code entry because the camera cannot run in the capture browser.
 
-1. Home page: _TODO_
-2. Events list (with a search or filter applied): _TODO_
-3. Event details: _TODO_
-4. Login and registration pages: _TODO_
-5. My Registrations and a ticket with its QR code: _TODO_
-6. A generated certificate (PDF): _TODO_
-7. Admin dashboard: _TODO_
-8. Event management (list and edit form): _TODO_
-9. Registration management for one event: _TODO_
-10. Check-in page (scanner and a success message): _TODO_
-11. User management: _TODO_
-12. Event approvals (with the "Return to draft" note box open): _TODO_
-13. An org admin's returned event with the super admin's note: _TODO_
-14. My organization (org admin): _TODO_
+### 3.1 Home page
+
+![Home page](screenshots/01-home.png)
+
+### 3.2 Events list (with a search or filter applied)
+
+![Events list (with a search or filter applied)](screenshots/02-events-list-filtered.png)
+
+### 3.3 Event details
+
+![Event details](screenshots/03-event-details.png)
+
+### 3.4 Login and registration pages
+
+![Login page](screenshots/04a-login.png)
+![Registration page](screenshots/04b-register.png)
+
+### 3.5 My Registrations and a ticket with its QR code
+
+![My Registrations](screenshots/05a-my-registrations.png)
+![Ticket with QR code](screenshots/05b-ticket.png)
+
+### 3.6 A generated certificate (PDF)
+
+![A generated certificate (PDF)](screenshots/06-certificate.png)
+
+### 3.7 Admin dashboard
+
+![Admin dashboard](screenshots/07-admin-dashboard.png)
+
+### 3.8 Event management (list and edit form)
+
+![Event list](screenshots/08a-event-list.png)
+![Event edit form](screenshots/08b-event-edit-form.png)
+
+### 3.9 Registration management for one event
+
+![Registration management for one event](screenshots/09-registration-management.png)
+
+### 3.10 Check-in page
+
+![Check-in page](screenshots/10-check-in.png)
+
+### 3.11 User management
+
+![User management](screenshots/11-user-management.png)
+
+### 3.12 Event approvals (with the "Return with note" box open)
+
+![Event approvals (with the "Return with note" box open)](screenshots/12-event-approvals.png)
+
+### 3.13 An org admin's returned event with the super admin's note
+
+![An org admin's returned event with the super admin's note](screenshots/13-returned-event.png)
+
+### 3.14 My organization (org admin)
+
+![My organization (org admin)](screenshots/14-my-organization.png)
 
 ---
 
@@ -100,7 +156,9 @@ Take each screenshot on the live site and paste it under its heading.
 | `announcements` | Short notices from an organization, or site-wide from a super admin |
 | `login_throttle` | Failed login counts per account, used to lock an account for 5 minutes after 5 failures |
 
-**ERD:** render `docs/erd.md` (Mermaid) at <https://mermaid.live>, then paste the image here. _TODO_
+**ERD:** `docs/erd.png`, rendered from the Mermaid source in `docs/erd.md`.
+
+![Entity relationship diagram of the 10 tables](erd.png)
 
 ---
 
