@@ -155,9 +155,27 @@ function event_image(array $event): string
     if (!empty($event['banner_path'])) {
         return (string) $event['banner_path'];
     }
+    return event_art($event);
+}
+
+/** The built-in category art, used when an event has no banner of its own. */
+function event_art(array $event): string
+{
     return stripos((string) ($event['category'] ?? ''), 'seminar') !== false
         ? 'assets/img/art-seminar.webp'
         : 'assets/img/art-workshop.webp';
+}
+
+/**
+ * data-fallback attribute for an event's <img>: main.js swaps to the category
+ * art if the uploaded banner fails to load. Empty when there is no banner.
+ */
+function event_image_fallback(array $event): string
+{
+    if (empty($event['banner_path'])) {
+        return '';
+    }
+    return ' data-fallback="' . e(url(event_art($event))) . '"';
 }
 
 /** aria-current attribute for the nav item matching the current page. */
