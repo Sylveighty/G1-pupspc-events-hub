@@ -75,7 +75,10 @@ The FPDF folder is the official 1.9 release from fpdf.org: `fpdf.php`, `license.
 
 | Member | Role / Assigned area |
 |---|---|
-| | |
-| | |
-| | |
-| | |
+| Alba, Sean Dave R. | Project Manager |
+| Eurescial, Eunice A. | Quality Assurance Tester |
+| Imperial, Aaron Paul D. | UI/UX Designer |
+| Lumbo, Marianne Nicole A. | Technical Documentation |
+| Marcos, Karl Raphael B. | Front-end and Back-end Developer |
+| Simon, Russell Shaun D. | Scrum Master |
+| Tungol, Jaimie N. | Quality Assurance Tester |
