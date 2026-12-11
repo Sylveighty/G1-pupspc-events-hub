@@ -471,6 +471,15 @@ a.badge:hover { text-decoration: underline; }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .table .actions { white-space: nowrap; }
 .table .actions > * { margin: 2px 0; }
+/* Event approvals: "Return to draft" opens a note box under the buttons. */
+.return-form { display: inline-block; vertical-align: top; }
+.return-form > summary { list-style: none; }
+.return-form > summary::-webkit-details-marker { display: none; }
+.return-form[open] { display: block; white-space: normal; }
+.return-form form { display: grid; gap: var(--s-1); width: min(320px, 100%); margin-top: var(--s-1); text-align: left; }
+.return-form .textarea { min-height: 80px; }
+.return-form form .btn { justify-self: start; }
+.review-note { margin: var(--s-1) 0 0; max-width: 36rem; color: var(--text-secondary); white-space: normal; }
 .table a { font-weight: 500; }
 .panel .table-wrap { border: 0; border-radius: 0; margin: 0 calc(-1 * var(--s-4)) calc(-1 * var(--s-4)); }
 

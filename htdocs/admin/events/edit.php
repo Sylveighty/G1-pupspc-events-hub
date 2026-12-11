@@ -54,6 +54,16 @@ $adminNav = 'events';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
 
+<?php if ($event['review_note'] !== null && in_array($event['status'], ['draft', 'pending_review'], true)): ?>
+    <div class="alert alert-warning" role="note">
+        <strong><?= $event['status'] === 'draft' ? 'Returned by a super admin:' : 'Note from the last review:' ?></strong>
+        <?= nl2br(e($event['review_note'])) ?>
+        <?php if ($event['status'] === 'draft'): ?>
+            <br>Make the changes, then set Status to Pending review to send it back.
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
 <?php require APP_ROOT . '/includes/admin/event_fields.php'; ?>
 
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

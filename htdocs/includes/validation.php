@@ -148,6 +148,7 @@ function organization_from_post(?array $existing): array
 }
 
 const EVENT_BANNER_MAX_BYTES = 2097152;
+const EVENT_REVIEW_NOTE_MAX = 500;
 const EVENT_STATUSES = ['draft' => 'Draft', 'pending_review' => 'Pending review', 'published' => 'Published', 'cancelled' => 'Cancelled', 'completed' => 'Completed'];
 
 /**

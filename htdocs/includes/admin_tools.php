@@ -186,13 +186,21 @@ function pending_review_count(): int
 /**
  * Approve (publish) or return to draft an event in 'pending_review'.
  * Super admins only: org admins submit events for review but cannot publish them.
+ * Returning needs a note telling the org admin what to fix; approving clears it.
  * The status is checked again in the UPDATE, so two admins acting at once
  * cannot both succeed. Returns ['ok' => bool, 'message' => string].
  */
-function admin_review_event(int $eventId, string $action): array
+function admin_review_event(int $eventId, string $action, string $note = ''): array
 {
     if (!in_array($action, ['approve', 'return'], true)) {
         return ['ok' => false, 'message' => 'Unknown action.'];
+    }
+    $note = trim(str_replace("\r\n", "\n", $note));
+    if ($action === 'return' && $note === '') {
+        return ['ok' => false, 'message' => 'Add a note saying what the organization should change.'];
+    }
+    if (mb_strlen($note) > EVENT_REVIEW_NOTE_MAX) {
+        return ['ok' => false, 'message' => 'The note must be ' . EVENT_REVIEW_NOTE_MAX . ' characters or fewer.'];
     }
     $stmt = db()->prepare(
         'SELECT ev.id, ev.title, ev.status, ev.organization_id, o.acronym, o.is_active AS org_active
@@ -208,14 +216,14 @@ function admin_review_event(int $eventId, string $action): array
     }
 
     $newStatus = $action === 'approve' ? 'published' : 'draft';
-    $stmt = db()->prepare("UPDATE events SET status = ? WHERE id = ? AND status = 'pending_review'");
-    $stmt->execute([$newStatus, $eventId]);
+    $stmt = db()->prepare("UPDATE events SET status = ?, review_note = ? WHERE id = ? AND status = 'pending_review'");
+    $stmt->execute([$newStatus, $action === 'return' ? $note : null, $eventId]);
     if ($stmt->rowCount() === 0) {
         return ['ok' => false, 'message' => '"' . $event['title'] . '" is no longer waiting for approval.'];
     }
 
     if ($action === 'return') {
-        return ['ok' => true, 'message' => '"' . $event['title'] . '" was returned to draft.'];
+        return ['ok' => true, 'message' => '"' . $event['title'] . '" was returned to draft with your note.'];
     }
     $message = 'Approved and published "' . $event['title'] . '".';
     if ((int) $event['org_active'] !== 1) {

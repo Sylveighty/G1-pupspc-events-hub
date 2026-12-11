@@ -5,7 +5,7 @@ require_super_admin();
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     verify_csrf();
-    $result = admin_review_event(int_param($_POST, 'id') ?? 0, post_string('action'));
+    $result = admin_review_event(int_param($_POST, 'id') ?? 0, post_string('action'), post_string('note'));
     if (wants_json()) {
         // An event that is no longer waiting leaves the list (row null); the
         // nav badge comes back with the new count.
@@ -25,7 +25,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
 [$scope, $params] = admin_event_scope();
 $stmt = db()->prepare(
-    "SELECT ev.id, ev.title, ev.start_at, ev.capacity, ev.requires_approval, ev.updated_at,
+    "SELECT ev.id, ev.title, ev.start_at, ev.capacity, ev.requires_approval, ev.updated_at, ev.review_note,
             o.acronym, o.is_active AS org_active, c.name AS category, v.name AS venue,
             u.full_name AS submitted_by
      FROM events ev
@@ -46,7 +46,7 @@ require __DIR__ . '/../../includes/admin_header.php';
 
 <p class="muted">
     Events saved as <strong>Pending review</strong> wait here and stay hidden from students.
-    Approving publishes the event; returning it sets it back to draft so it can be edited.
+    Approving publishes the event. Returning it sets it back to draft with a note telling the organization what to change.
 </p>
 
 <div id="results" data-live-region>
@@ -77,6 +77,9 @@ require __DIR__ . '/../../includes/admin_header.php';
                             <?php if ((int) $ev['org_active'] !== 1): ?>
                                 <br><span class="badge badge-cancelled">Org inactive: hidden even after approval</span>
                             <?php endif; ?>
+                            <?php if ($ev['review_note'] !== null): ?>
+                                <p class="review-note small"><strong>Returned before:</strong> <?= nl2br(e($ev['review_note'])) ?></p>
+                            <?php endif; ?>
                         </td>
                         <td class="nowrap"><?= e(format_datetime($ev['start_at'])) ?></td>
                         <td><?= e($ev['venue']) ?></td>
@@ -87,8 +90,18 @@ require __DIR__ . '/../../includes/admin_header.php';
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="id" value="<?= e($ev['id']) ?>">
                                 <button class="btn btn-sm btn-primary" type="submit" name="action" value="approve">Approve and publish</button>
-                                <button class="btn btn-sm" type="submit" name="action" value="return">Return to draft</button>
                             </form>
+                            <details class="return-form">
+                                <summary class="btn btn-sm">Return to draft</summary>
+                                <form method="post" action="<?= e(url('admin/events/approvals.php')) ?>" data-ajax>
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="id" value="<?= e($ev['id']) ?>">
+                                    <label for="note-<?= e($ev['id']) ?>">What should the organization change?</label>
+                                    <textarea class="textarea" id="note-<?= e($ev['id']) ?>" name="note" rows="3"
+                                              required maxlength="<?= EVENT_REVIEW_NOTE_MAX ?>"></textarea>
+                                    <button class="btn btn-sm" type="submit" name="action" value="return">Return with note</button>
+                                </form>
+                            </details>
                         </td>
                     </tr>
                 <?php endforeach; ?>
