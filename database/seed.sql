@@ -22,7 +22,11 @@ INSERT INTO organizations (id, acronym, full_name, slug, course_college, descrip
  NULL, 1),
 (2, 'ARMS', 'ARMS Student Organization', 'arms', NULL,
  'Placeholder description for ARMS. Replace with the official organization details before activating.',
- NULL, 0);
+ NULL, 0),
+(3, 'JPIA', 'Junior Philippine Institute of Accountants', 'jpia', NULL, NULL, NULL, 1),
+(4, 'JPMAP', 'Junior People Management Association of the Philippines', 'jpmap', NULL, NULL, NULL, 1),
+(5, 'GEMS', 'Guild of English Majors', 'gems', NULL, NULL, NULL, 1),
+(6, 'JEMMA', 'Junior Executive Marketing Management Association', 'jemma', NULL, NULL, NULL, 1);
 
 -- ---------------------------------------------------------------------------
 -- Users
