@@ -83,7 +83,10 @@ if (isset($_SESSION['_last_activity']) && $now - (int) $_SESSION['_last_activity
         flash('info', 'Your session expired after a period of inactivity. Please log in again.');
     }
 }
-$_SESSION['_last_activity'] = $now;
+// actions/session.php?peek=1 asks how long is left without counting as activity.
+if (!defined('SESSION_PEEK') || SESSION_PEEK !== true || !isset($_SESSION['_last_activity'])) {
+    $_SESSION['_last_activity'] = $now;
+}
 unset($now);
 
 // Reload the logged-in user so deactivation or role changes apply right away.

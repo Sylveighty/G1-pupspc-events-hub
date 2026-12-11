@@ -31,12 +31,49 @@ function redirect(string $path): void
 }
 
 /**
+ * Whether main.js sent this request and wants a JSON answer instead of a
+ * redirect. Every page still works without it, through the normal POST.
+ */
+function wants_json(): bool
+{
+    return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';
+}
+
+/** Send a JSON answer and stop. */
+function json_response(array $data, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+/**
+ * Data attributes for <body> that main.js reads: the site base path, and for a
+ * signed-in user the idle timeout and an opaque per-user key (the service
+ * worker drops cached tickets when it changes).
+ */
+function body_data_attrs(): string
+{
+    $attrs = ' data-base="' . e(url('')) . '"';
+    if (is_logged_in()) {
+        $attrs .= ' data-user="' . e(substr(hash('sha256', 'eeh-user-' . $_SESSION['user_id']), 0, 16)) . '"'
+            . ' data-idle-timeout="' . (int) SESSION_IDLE_TIMEOUT . '"';
+    }
+    return $attrs;
+}
+
+/**
  * Stop and show the friendly error page, e.g. abort(403) or abort(404, 'That event does not exist.').
  */
 function abort(int $code, string $message = ''): void
 {
     if (!in_array($code, [400, 403, 404, 500], true)) {
         $code = 500;
+    }
+    if (wants_json()) {
+        json_response(['ok' => false, 'message' => $message !== '' ? $message : 'The request could not be completed.'], $code);
     }
     http_response_code($code);
     $errorCode = $code;

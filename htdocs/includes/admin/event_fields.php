@@ -64,7 +64,7 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
                 <select class="<?= e(input_class($errors, 'venue_id', 'select')) ?>" id="venue_id" name="venue_id" required<?= error_attrs($errors, 'venue_id') ?>>
                     <option value="">Choose a venue</option>
                     <?php foreach ($venues as $v): ?>
-                        <option value="<?= e($v['id']) ?>"<?= (string) $v['id'] === $selectedVenue ? ' selected' : '' ?>>
+                        <option value="<?= e($v['id']) ?>" data-max="<?= e($v['max_capacity']) ?>"<?= (string) $v['id'] === $selectedVenue ? ' selected' : '' ?>>
                             <?= e($v['name'] . ' (max ' . $v['max_capacity'] . ')') ?>
                         </option>
                     <?php endforeach; ?>

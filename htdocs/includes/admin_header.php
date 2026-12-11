@@ -49,12 +49,14 @@ if ($crumbOrgIds) {
     <link rel="icon" href="<?= e(url('assets/img/favicon.ico')) ?>" sizes="16x16 32x32 48x48">
     <link rel="icon" type="image/png" href="<?= e(url('assets/img/favicon-32.png')) ?>" sizes="32x32">
     <link rel="apple-touch-icon" href="<?= e(url('assets/img/apple-touch-icon.png')) ?>">
-    <link rel="preload" href="<?= e(url('assets/fonts/manrope-latin-wght.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+    <link rel="manifest" href="<?= e(url('manifest.json')) ?>">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/style.css')) ?>">
     <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
     <script src="<?= e(asset_url('assets/js/main.js')) ?>" defer></script>
 </head>
-<body class="admin">
+<body class="admin"<?= body_data_attrs() ?>>
 <a class="skip-link" href="#main">Skip to content</a>
 
 <div class="admin-shell">
@@ -72,7 +74,7 @@ if ($crumbOrgIds) {
             <ul>
                 <?php foreach ($adminLinks as $key => [$label, $path]): ?>
                     <li><a href="<?= e(url($path)) ?>"<?= nav_current($key, $adminNav) ?>><?= e($label) ?><?php
-                        if ($key === 'approvals' && $pendingReviews > 0): ?> <span class="nav-count"><?= e($pendingReviews) ?><span class="visually-hidden"> waiting</span></span><?php endif; ?></a></li>
+                        if ($key === 'approvals'): ?><span id="nav-approvals-count" data-live-region><?php if ($pendingReviews > 0): ?> <span class="nav-count"><?= e($pendingReviews) ?><span class="visually-hidden"> waiting</span></span><?php endif; ?></span><?php endif; ?></a></li>
                 <?php endforeach; ?>
             </ul>
             <?php if ($superLinks): ?>

@@ -44,7 +44,7 @@ require __DIR__ . '/includes/header.php';
         <h1>Find your kind<br>of campus experience</h1>
         <p class="lead">Browse what is happening with <?= e($multiOrg ? 'student organizations on campus' : ($siteOrg['acronym'] ?? APP_NAME)) ?>. Pick a topic and make time for something new.</p>
 
-        <form class="search-row" method="get" action="<?= e(url('events.php')) ?>" role="search">
+        <form class="search-row" method="get" action="<?= e(url('events.php')) ?>" role="search" data-live-filter>
             <label class="visually-hidden" for="q">Search events</label>
             <input class="input" id="q" name="q" type="search" value="<?= e($filters['q']) ?>" placeholder="Search events" maxlength="100">
             <?php if ($filters['category_id']): ?>
@@ -66,9 +66,7 @@ require __DIR__ . '/includes/header.php';
                 <option value="past"<?= $filters['when'] === 'past' ? ' selected' : '' ?>>Past</option>
             </select>
             <button class="btn btn-primary" type="submit">Search events</button>
-            <?php if ($hasFilters): ?>
-                <a class="btn" href="<?= e(url('events.php')) ?>">Clear</a>
-            <?php endif; ?>
+            <span id="filter-clear" class="cluster" data-live-region><?php if ($hasFilters): ?><a class="btn" href="<?= e(url('events.php')) ?>">Clear</a><?php endif; ?></span>
         </form>
 
         <?php if ($categories): ?>
@@ -83,7 +81,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <section class="section band" aria-labelledby="results-heading">
-    <div class="container">
+    <div class="container" id="results" data-live-region>
         <div class="section-head">
             <div>
                 <h2 id="results-heading" class="h3-size"><?= e($resultsHeading) ?></h2>

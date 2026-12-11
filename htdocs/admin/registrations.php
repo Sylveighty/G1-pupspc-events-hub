@@ -13,6 +13,9 @@ if ($event && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         int_param($_POST, 'registration_id') ?? 0,
         post_string('action')
     );
+    if (wants_json()) {
+        json_response($result, $result['ok'] ? 200 : 422);
+    }
     flash($result['ok'] ? 'success' : 'error', $result['message']);
     // Return to the same filtered page.
     $back = post_string('return_query');
@@ -75,7 +78,7 @@ require __DIR__ . '/../includes/admin_header.php';
 
 <p><a href="<?= e(url('admin/registrations.php')) ?>">&larr; All events</a></p>
 
-<section>
+<section id="registration-summary" data-live-region>
     <p>
         <span class="badge badge-<?= e($event['status']) ?>"><?= e(EVENT_STATUSES[$event['status']]) ?></span>
         <?= e(format_datetime($event['start_at'])) ?>.
@@ -90,7 +93,7 @@ require __DIR__ . '/../includes/admin_header.php';
     </p>
 </section>
 
-<form class="filter-bar" method="get" action="<?= e(url('admin/registrations.php')) ?>">
+<form class="filter-bar" method="get" action="<?= e(url('admin/registrations.php')) ?>" data-live-filter>
     <input type="hidden" name="event_id" value="<?= e($event['id']) ?>">
     <div class="form-group">
         <label for="q">Search</label>
@@ -110,6 +113,7 @@ require __DIR__ . '/../includes/admin_header.php';
     </div>
 </form>
 
+<div id="results" data-live-region>
 <?php if (!$rows): ?>
     <div class="empty-state">
         <h2><?= $q !== '' || $statusFilter !== '' ? 'No registrations match' : 'No registrations yet' ?></h2>
@@ -146,7 +150,7 @@ require __DIR__ . '/../includes/admin_header.php';
                         <td class="nowrap"><?= e(format_datetime($r['registered_at'])) ?></td>
                         <td class="nowrap"><?= $r['checked_in_at'] ? e(format_datetime($r['checked_in_at'])) : '<span class="muted">No</span>' ?></td>
                         <td class="actions">
-                            <form class="inline-form" method="post" action="<?= e(url('admin/registrations.php?event_id=' . $event['id'])) ?>">
+                            <form class="inline-form" method="post" action="<?= e(url('admin/registrations.php?event_id=' . $event['id'])) ?>" data-ajax>
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="registration_id" value="<?= e($r['id']) ?>">
                                 <input type="hidden" name="return_query" value="<?= e($returnQuery) ?>">
@@ -154,7 +158,7 @@ require __DIR__ . '/../includes/admin_header.php';
                                     <button class="btn btn-sm" type="submit" name="action" value="<?= e($value) ?>"><?= e($label) ?></button>
                                 <?php endforeach; ?>
                             </form>
-                            <form class="inline-form" method="post" action="<?= e(url('admin/registrations.php?event_id=' . $event['id'])) ?>"
+                            <form class="inline-form" method="post" action="<?= e(url('admin/registrations.php?event_id=' . $event['id'])) ?>" data-ajax
                                   data-confirm="Delete the registration of <?= e($r['full_name']) ?>? Its check-in and certificate are removed too.">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="registration_id" value="<?= e($r['id']) ?>">
@@ -169,5 +173,6 @@ require __DIR__ . '/../includes/admin_header.php';
     </div>
     <?= pagination_links($pager) ?>
 <?php endif; ?>
+</div>
 
 <?php require __DIR__ . '/../includes/admin_footer.php'; ?>

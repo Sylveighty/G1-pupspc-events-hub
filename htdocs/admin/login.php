@@ -38,7 +38,7 @@ $signedInStudent = is_logged_in() ? current_user() : null;
     <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
     <script src="<?= e(asset_url('assets/js/main.js')) ?>" defer></script>
 </head>
-<body class="admin">
+<body class="admin"<?= body_data_attrs() ?>>
 <main id="main" class="container auth">
   <div class="auth-card">
     <a href="<?= e(url('index.php')) ?>"><img class="auth-logo" src="<?= e(url('assets/img/logo.png')) ?>" alt="<?= e(APP_NAME) ?> home" width="551" height="594"></a>
