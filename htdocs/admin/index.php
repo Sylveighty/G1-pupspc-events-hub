@@ -102,7 +102,7 @@ require __DIR__ . '/../includes/admin_header.php';
 </dl>
 <?php if ($stats['Events awaiting approval'] > 0 || $stats['Pending registrations'] > 0): ?>
     <p class="cluster">
-        <?php if ($stats['Events awaiting approval'] > 0): ?>
+        <?php if ($isSuper && $stats['Events awaiting approval'] > 0): ?>
             <a class="btn btn-primary" href="<?= e(url('admin/events/approvals.php')) ?>">Review events awaiting approval</a>
         <?php endif; ?>
         <?php if ($stats['Pending registrations'] > 0): ?>

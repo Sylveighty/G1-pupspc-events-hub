@@ -17,6 +17,12 @@ function is_admin(): bool
     return in_array($_SESSION['user_role'] ?? '', ADMIN_ROLES, true);
 }
 
+/** Whether the logged-in user is a super admin. */
+function is_super_admin(): bool
+{
+    return ($_SESSION['user_role'] ?? '') === 'super_admin';
+}
+
 /**
  * The logged-in user's row (without the password hash), or null.
  * Loaded once per request by sync_session_user().

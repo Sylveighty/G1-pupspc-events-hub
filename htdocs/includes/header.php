@@ -59,7 +59,6 @@ $isLoggedIn = isset($_SESSION['user_id']);
                     <?php endif; ?>
                 </ul>
                 <ul class="nav-list nav-account">
-                    <li class="js-only"><button class="link-button theme-toggle js-only" type="button" data-theme-toggle>Theme: Auto</button></li>
                     <?php if ($isLoggedIn): ?>
                         <?php if (is_admin()): ?>
                             <li><a class="btn btn-sm" href="<?= e(url('admin/index.php')) ?>">Officer panel</a></li>

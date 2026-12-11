@@ -123,11 +123,11 @@ $bannerLost = $errors && !isset($errors['banner']) && (($_FILES['banner']['error
                 <label for="status">Status <span class="required" aria-hidden="true">*</span></label>
                 <select class="<?= e(input_class($errors, 'status', 'select')) ?>" id="status" name="status" required
                         aria-describedby="status-hint<?= isset($errors['status']) ? ' status-error' : '' ?>"<?= isset($errors['status']) ? ' aria-invalid="true"' : '' ?>>
-                    <?php foreach (EVENT_STATUSES as $value => $label): ?>
+                    <?php foreach (event_status_options($event ?? null) as $value => $label): ?>
                         <option value="<?= e($value) ?>"<?= $value === $selectedStatus ? ' selected' : '' ?>><?= e($label) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <p class="form-hint" id="status-hint">Only published events appear on the public site. Pending review sends the event to Event approvals, where an admin of its organization or a super admin publishes it. Completed is only allowed once the event has started.</p>
+                <p class="form-hint" id="status-hint">Only published events appear on the public site. Pending review sends the event to a super admin, who approves and publishes it. Completed is only allowed once the event has started.</p>
                 <?= field_error($errors, 'status') ?>
             </div>
         </div>

@@ -22,6 +22,9 @@ $adminLinks = [
     'certificates'  => ['Certificates', 'admin/certificates.php'],
     'announcements' => ['Announcements', 'admin/announcements/index.php'],
 ];
+if ($adminRole !== 'super_admin') {
+    unset($adminLinks['approvals']);
+}
 $superLinks = $adminRole === 'super_admin' ? [
     'organizations' => ['Organizations', 'admin/organizations/index.php'],
     'categories'    => ['Categories', 'admin/categories/index.php'],
@@ -92,7 +95,7 @@ if ($crumbOrgIds) {
                 <p>Signed in as <?= e($_SESSION['user_name'] ?? '') ?></p>
             <?php endif; ?>
             <p><a href="<?= e(url('index.php')) ?>">View public site</a></p>
-            <button class="link-button theme-toggle js-only" type="button" data-theme-toggle>Theme: Auto</button>
+            <?php require APP_ROOT . '/includes/theme_switch.php'; ?>
             <?php if (isset($_SESSION['user_id'])): ?>
                 <form class="inline-form" method="post" action="<?= e(url('admin/logout.php')) ?>">
                     <?= csrf_field() ?>

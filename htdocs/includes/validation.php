@@ -151,6 +151,20 @@ const EVENT_BANNER_MAX_BYTES = 2097152;
 const EVENT_STATUSES = ['draft' => 'Draft', 'pending_review' => 'Pending review', 'published' => 'Published', 'cancelled' => 'Cancelled', 'completed' => 'Completed'];
 
 /**
+ * Statuses the logged-in admin may pick. Only super admins publish: org admins
+ * send events to Pending review, and may keep Published only on an event that
+ * is already published (so editing a live event does not unpublish it).
+ */
+function event_status_options(?array $existing): array
+{
+    $options = EVENT_STATUSES;
+    if (!is_super_admin() && ($existing['status'] ?? null) !== 'published') {
+        unset($options['published']);
+    }
+    return $options;
+}
+
+/**
  * Organizations the logged-in admin may pick for an event. Super admins get every
  * active org; org admins get only their assigned orgs. $includeOrgId keeps an
  * edited event's current org in the list even if it was deactivated since.
@@ -184,7 +198,7 @@ function event_org_options(?int $includeOrgId = null): array
 function event_saved_note(array $data, array $orgOptions): string
 {
     if ($data['status'] === 'pending_review') {
-        return ' It is waiting for approval under Event approvals and stays hidden until approved.';
+        return ' It is waiting for a super admin to approve it and stays hidden until then.';
     }
     foreach ($orgOptions as $o) {
         if ((int) $o['id'] === $data['organization_id'] && (int) $o['is_active'] !== 1 && $data['status'] === 'published') {
@@ -286,6 +300,8 @@ function event_from_post(?array $existing, array $orgOptions): array
 
     if (!isset(EVENT_STATUSES[$data['status']])) {
         $errors['status'] = 'Choose a status.';
+    } elseif (!isset(event_status_options($existing)[$data['status']])) {
+        $errors['status'] = 'Only a super admin can publish an event. Set it to Pending review to submit it for approval.';
     } elseif ($data['status'] === 'completed' && !isset($errors['start_at']) && strtotime($data['start_at']) > time()) {
         // A completed event leaves the upcoming list and can issue certificates, so it must have started.
         $errors['status'] = 'An event can only be marked Completed once it has started ('

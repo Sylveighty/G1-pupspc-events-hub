@@ -12,6 +12,7 @@
                 <li><a href="<?= e(url('about.php')) ?>">About</a></li>
                 <li><a href="<?= e(url('admin/login.php')) ?>">Officer login</a></li>
             </ul>
+            <?php require APP_ROOT . '/includes/theme_switch.php'; ?>
         </div>
         <p class="footer-note">
             <?= e(APP_CAMPUS) ?> &middot; Built for experiences beyond the classroom
