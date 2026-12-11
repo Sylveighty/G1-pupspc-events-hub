@@ -2,7 +2,6 @@
 require __DIR__ . '/includes/bootstrap.php';
 
 $upcomingEvents = find_public_events(['when' => 'upcoming'], 4);
-$featured = $upcomingEvents[0] ?? null;
 $categories = db()->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
 $showOrgBadge = active_org_count() > 1;
 $announcements = public_announcements(HOME_ANNOUNCEMENT_LIMIT);
@@ -38,15 +37,19 @@ $orgAcronym = $siteOrg['acronym'] ?? APP_NAME;
                 <?php endif; ?>
             </figure>
 
-            <?php if ($featured): ?>
-                <a class="poster" href="<?= e(url('event.php?id=' . $featured['id'])) ?>">
-                    <span class="poster-eyebrow"><?= e($featured['acronym']) ?> / <?= e($featured['category']) ?></span>
-                    <span class="poster-title"><?= e($featured['title']) ?></span>
-                    <span class="poster-when">
-                        <?= e(date('j F', strtotime($featured['start_at']))) ?> &middot; <?= e(date('g:i A', strtotime($featured['start_at']))) ?>
-                        <small><?= e($featured['venue']) ?></small>
-                    </span>
-                </a>
+            <?php if ($upcomingEvents): ?>
+                <div class="poster-deck" data-poster-deck>
+                    <?php foreach ($upcomingEvents as $i => $ev): ?>
+                        <a class="poster<?= $i === 0 ? ' is-active' : '' ?>" href="<?= e(url('event.php?id=' . $ev['id'])) ?>">
+                            <span class="poster-eyebrow"><?= e($ev['acronym']) ?> / <?= e($ev['category']) ?></span>
+                            <span class="poster-title"><?= e($ev['title']) ?></span>
+                            <span class="poster-when">
+                                <?= e(date('j F', strtotime($ev['start_at']))) ?> &middot; <?= e(date('g:i A', strtotime($ev['start_at']))) ?>
+                                <small><?= e($ev['venue']) ?></small>
+                            </span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
             <?php else: ?>
                 <div class="poster">
                     <span class="poster-eyebrow"><?= e($orgAcronym) ?></span>

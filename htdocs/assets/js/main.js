@@ -738,6 +738,30 @@
         return { reset: function () { schedule(timeout); } };
     })();
 
+    // ---------- Home page featured events ----------
+    // <div data-poster-deck> holds one .poster per upcoming event; the first starts
+    // .is-active. Cycle through them, pausing while the pointer or focus is on the
+    // deck or the tab is hidden. Reduced motion keeps the first one in place.
+    (function () {
+        var deck = document.querySelector('[data-poster-deck]');
+        if (!deck || reduceMotion) { return; }
+        var posters = deck.querySelectorAll('.poster');
+        if (posters.length < 2) { return; }
+        var current = 0;
+        var hovering = false;
+        var focused = false;
+        window.setInterval(function () {
+            if (hovering || focused || document.hidden) { return; }
+            posters[current].classList.remove('is-active');
+            current = (current + 1) % posters.length;
+            posters[current].classList.add('is-active');
+        }, 6000);
+        deck.addEventListener('mouseenter', function () { hovering = true; });
+        deck.addEventListener('mouseleave', function () { hovering = false; });
+        deck.addEventListener('focusin', function () { focused = true; });
+        deck.addEventListener('focusout', function () { focused = false; });
+    })();
+
     // ---------- Installable app and saved tickets ----------
     // The service worker keeps tickets a student opened so they work offline. Each
     // page tells it who is signed in; it deletes saved pages when that changes.
